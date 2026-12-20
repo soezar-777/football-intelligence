@@ -90,5 +90,6 @@ window.goTrip=i=>{panel.style.display='none';const pts=trips[i].pts;if(pts.lengt
 window.delPlace=i=>{if(confirm('ဖျက်မလား?')){places.splice(i,1);save();drawPlaces();document.getElementById('btnList').click();}};
 window.delTrip=i=>{if(confirm('ဖျက်မလား?')){trips.splice(i,1);save();drawTrips();document.getElementById('btnList').click();}};
 drawPlaces();drawTrips();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 if(trips.length&&trips[trips.length-1].pts.length>1)map.fitBounds(L.latLngBounds(trips[trips.length-1].pts),{padding:[40,40]});
 </script></body></html>
