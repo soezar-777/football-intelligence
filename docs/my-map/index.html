@@ -27,6 +27,7 @@ html,body{margin:0;height:100%;font-family:sans-serif;overflow:hidden}
 <button id="btnRec" class="rec">● လမ်းကြောင်း စမှတ်</button>
 <button id="btnPin" class="main">📍 ဒီနေရာ မှတ်ထား</button>
 <button id="btnList">📋 စာရင်း</button>
+<button id="btnDl">⬇ မြေပုံ download</button>
 </div>
 <div id="panel"><button class="close" onclick="panel.style.display='none'">✕</button><div id="panelBody"></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -89,6 +90,24 @@ window.goPlace=i=>{panel.style.display='none';map.setView([places[i].lat,places[
 window.goTrip=i=>{panel.style.display='none';const pts=trips[i].pts;if(pts.length)map.fitBounds(L.latLngBounds(pts),{padding:[40,40]});};
 window.delPlace=i=>{if(confirm('ဖျက်မလား?')){places.splice(i,1);save();drawPlaces();document.getElementById('btnList').click();}};
 window.delTrip=i=>{if(confirm('ဖျက်မလား?')){trips.splice(i,1);save();drawTrips();document.getElementById('btnList').click();}};
+
+function tileXY(lat,lng,z){const n=Math.pow(2,z);const x=Math.floor((lng+180)/360*n);
+ const r=lat*Math.PI/180;const y=Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n);return[x,y];}
+document.getElementById('btnDl').onclick=async function(){
+ const b=map.getBounds();let urls=[];
+ for(let z=13;z<=17;z++){
+  const a=tileXY(b.getNorth(),b.getWest(),z),c=tileXY(b.getSouth(),b.getEast(),z);
+  for(let x=a[0];x<=c[0];x++)for(let y=a[1];y<=c[1];y++)
+   urls.push('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x);
+ }
+ if(urls.length>2500){alert('နေရာ ကျယ်လွန်းတယ် ('+urls.length+' ပုံ)။ မြေပုံကို zoom ချဲ့ပြီး နေရာကျဉ်းကျဉ်းနဲ့ ပြန် download လုပ်ပါ။');return;}
+ if(!confirm('ဒီနေရာ မြေပုံ '+urls.length+' ပုံ download လုပ်မယ်။ WiFi နဲ့ လုပ်တာ ကောင်းတယ်။ ဆက်လုပ်မလား?'))return;
+ const cache=await caches.open('mymap-v1');let done=0,ok=0;
+ for(const u of urls){try{const r=await fetch(u);if(r.ok){await cache.put(u,r.clone());ok++;}}catch(e){}
+  done++;if(done%20===0||done===urls.length)statusEl.textContent='⬇ မြေပုံ download လုပ်နေတယ်… '+done+' / '+urls.length;}
+ statusEl.textContent='✅ မြေပုံ download ပြီးပြီ ('+ok+' ပုံ)။ အခု offline သုံးလို့ရပြီ။';
+};
+
 drawPlaces();drawTrips();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 if(trips.length&&trips[trips.length-1].pts.length>1)map.fitBounds(L.latLngBounds(trips[trips.length-1].pts),{padding:[40,40]});
