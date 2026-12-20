@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="my"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>သွားခဲ့တဲ့နေရာ မှတ်တမ်း</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+html,body{margin:0;height:100%;font-family:sans-serif;overflow:hidden}
+#map{position:absolute;inset:0}
+.bar{position:absolute;left:8px;right:8px;bottom:12px;z-index:1000;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.bar button{flex:1;min-width:100px;padding:16px 8px;font-size:17px;font-weight:bold;border:0;border-radius:999px;background:#fff;color:#111;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+.bar button.rec{background:#d32f2f;color:#fff}
+.bar button.main{background:#1565c0;color:#fff}
+#status{position:absolute;top:10px;left:10px;right:70px;z-index:1000;background:rgba(255,255,255,.95);border-radius:14px;padding:10px 14px;font-size:16px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#panel{position:absolute;inset:auto 0 0 0;max-height:62%;overflow:auto;z-index:1001;background:#fff;border-radius:20px 20px 0 0;padding:16px;display:none;box-shadow:0 -4px 24px rgba(0,0,0,.4)}
+#panel h3{margin:4px 0 10px}
+.item{padding:12px;border-bottom:1px solid #ddd;font-size:16px}
+.item button{margin-left:8px;padding:8px 12px;border-radius:999px;border:1px solid #bbb;background:#fff}
+.close{float:right;font-size:22px;border:0;background:none}
+.leaflet-control-layers{font-size:16px}
+#zoom{position:absolute;right:10px;top:120px;z-index:1000;display:flex;flex-direction:column;gap:8px}
+#zoom button{width:56px;height:56px;font-size:30px;font-weight:bold;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+</style></head><body>
+<div id="map"></div>
+<div id="zoom"><button onclick="map.zoomIn()">+</button><button onclick="map.zoomOut()">−</button></div>
+<div id="status">တည်နေရာ ရှာနေတယ်…</div>
+<div class="bar">
+<button id="btnRec" class="rec">● လမ်းကြောင်း စမှတ်</button>
+<button id="btnPin" class="main">📍 ဒီနေရာ မှတ်ထား</button>
+<button id="btnList">📋 စာရင်း</button>
+</div>
+<div id="panel"><button class="close" onclick="panel.style.display='none'">✕</button><div id="panelBody"></div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri'});
+const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'OpenStreetMap'});
+const map=L.map('map',{layers:[sat],zoomControl:false}).setView([12.7256,98.7104],16);
+
+L.control.layers({'ဂြိုဟ်တုပုံ':sat,'လမ်းမြေပုံ':street},{},{position:'topright'}).addTo(map);
+const statusEl=document.getElementById('status'),panel=document.getElementById('panel'),panelBody=document.getElementById('panelBody');
+let me=null,meCircle=null,cur=null,recording=false,track=[],trackLine=null,watchId=null;
+let places=JSON.parse(localStorage.getItem('mymap_places')||'[]');
+let trips=JSON.parse(localStorage.getItem('mymap_trips')||'[]');
+const pinIcon=L.divIcon({className:'',html:'<div style="font-size:38px;line-height:1">📍</div>',iconSize:[38,38],iconAnchor:[19,36]});
+let placeMarkers=[],tripLines=[];
+function save(){localStorage.setItem('mymap_places',JSON.stringify(places));localStorage.setItem('mymap_trips',JSON.stringify(trips));}
+function drawPlaces(){placeMarkers.forEach(m=>map.removeLayer(m));placeMarkers=places.map(p=>L.marker([p.lat,p.lng],{icon:pinIcon}).addTo(map).bindPopup('<b>'+p.name+'</b><br>'+(p.note||'')+'<br>'+new Date(p.t).toLocaleString()));}
+function drawTrips(){tripLines.forEach(m=>map.removeLayer(m));tripLines=[];
+ trips.forEach(t=>{if(t.pts.length>1){const l=L.polyline(t.pts,{color:'#ffeb3b',weight:6,opacity:.95}).addTo(map).bindPopup('<b>'+t.name+'</b>');tripLines.push(l);
+ tripLines.push(L.circleMarker(t.pts[0],{color:'#00c853',fillColor:'#00c853',fillOpacity:1,radius:8}).addTo(map));
+ tripLines.push(L.circleMarker(t.pts[t.pts.length-1],{color:'#d32f2f',fillColor:'#d32f2f',fillOpacity:1,radius:8}).addTo(map));}});}
+function onPos(p){cur={lat:p.coords.latitude,lng:p.coords.longitude};
+ if(!me){me=L.circleMarker([cur.lat,cur.lng],{color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1,radius:10}).addTo(map);
+ meCircle=L.circle([cur.lat,cur.lng],{radius:p.coords.accuracy||30,color:'#1a73e8',weight:1,fillOpacity:.15}).addTo(map);
+ map.setView([cur.lat,cur.lng],17);}
+ else{me.setLatLng([cur.lat,cur.lng]);meCircle.setLatLng([cur.lat,cur.lng]).setRadius(p.coords.accuracy||30);}
+ statusEl.textContent=(recording?'🔴 မှတ်နေတယ် • အမှတ် '+track.length+' • ':'')+cur.lat.toFixed(6)+', '+cur.lng.toFixed(6);
+ if(recording){const last=track[track.length-1];
+  if(!last||map.distance([last[0],last[1]],[cur.lat,cur.lng])>=3){track.push([cur.lat,cur.lng]);
+   if(trackLine)trackLine.setLatLngs(track);else trackLine=L.polyline(track,{color:'#ffeb3b',weight:7}).addTo(map);}}}
+function onErr(e){statusEl.textContent='တည်နေရာ မရဘူး။ Location ဖွင့်ပြီး Allow နှိပ်ပေးပါ။';}
+watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+document.getElementById('btnRec').onclick=function(){
+ if(!recording){recording=true;track=[];if(trackLine){map.removeLayer(trackLine);trackLine=null;}
+  if(cur)track.push([cur.lat,cur.lng]);
+  this.textContent='■ ရပ်ပြီး သိမ်းမယ်';statusEl.textContent='🔴 လမ်းကြောင်း မှတ်နေပြီ။ သွားလို့ရပြီ။';}
+ else{recording=false;this.textContent='● လမ်းကြောင်း စမှတ်';
+  if(track.length>1){const name=prompt('ဒီခရီး နာမည်ပေးပါ','ခရီး '+new Date().toLocaleDateString());
+   if(name){trips.push({name:name,t:Date.now(),pts:track});save();drawTrips();statusEl.textContent='သိမ်းပြီးပြီ — '+name;}}
+  else statusEl.textContent='အမှတ် နည်းလွန်းလို့ မသိမ်းလိုက်ဘူး။ နည်းနည်း သွားပြီးမှ ရပ်ပါ။';
+  track=[];}};
+document.getElementById('btnPin').onclick=function(){
+ if(!cur){alert('တည်နေရာ မရသေးဘူး။ ခဏစောင့်ပါ။');return;}
+ const name=prompt('နေရာ နာမည်ပေးပါ','');if(!name)return;
+ const note=prompt('မှတ်ချက် (မထည့်လည်းရတယ်)','')||'';
+ places.push({name:name,note:note,lat:cur.lat,lng:cur.lng,t:Date.now()});save();drawPlaces();
+ statusEl.textContent='📍 မှတ်ထားပြီ — '+name;};
+map.on('click',function(e){
+ if(confirm('ဒီနေရာကို pin ထိုးမှတ်ထားမလား?')){
+  const name=prompt('နေရာ နာမည်ပေးပါ','');if(!name)return;
+  places.push({name:name,note:'',lat:e.latlng.lat,lng:e.latlng.lng,t:Date.now()});save();drawPlaces();}});
+document.getElementById('btnList').onclick=function(){
+ let h='<h3>📍 မှတ်ထားတဲ့နေရာတွေ ('+places.length+')</h3>';
+ places.forEach((p,i)=>{h+='<div class="item"><b>'+p.name+'</b> '+(p.note||'')+'<br><small>'+new Date(p.t).toLocaleString()+'</small><button onclick="goPlace('+i+')">မြေပုံမှာ ကြည့်</button><button onclick="delPlace('+i+')">ဖျက်</button></div>';});
+ h+='<h3>🛣️ လမ်းကြောင်းတွေ ('+trips.length+')</h3>';
+ trips.forEach((t,i)=>{h+='<div class="item"><b>'+t.name+'</b><br><small>'+new Date(t.t).toLocaleString()+' • အမှတ် '+t.pts.length+'</small><button onclick="goTrip('+i+')">မြေပုံမှာ ကြည့်</button><button onclick="delTrip('+i+')">ဖျက်</button></div>';});
+ if(!places.length&&!trips.length)h+='<div class="item">ဘာမှ မမှတ်ထားရသေးဘူး။</div>';
+ panelBody.innerHTML=h;panel.style.display='block';};
+window.goPlace=i=>{panel.style.display='none';map.setView([places[i].lat,places[i].lng],18);};
+window.goTrip=i=>{panel.style.display='none';const pts=trips[i].pts;if(pts.length)map.fitBounds(L.latLngBounds(pts),{padding:[40,40]});};
+window.delPlace=i=>{if(confirm('ဖျက်မလား?')){places.splice(i,1);save();drawPlaces();document.getElementById('btnList').click();}};
+window.delTrip=i=>{if(confirm('ဖျက်မလား?')){trips.splice(i,1);save();drawTrips();document.getElementById('btnList').click();}};
+drawPlaces();drawTrips();
+if(trips.length&&trips[trips.length-1].pts.length>1)map.fitBounds(L.latLngBounds(trips[trips.length-1].pts),{padding:[40,40]});
+</script></body></html>
