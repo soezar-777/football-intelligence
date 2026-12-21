@@ -2,7 +2,7 @@
 <html lang="my"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>သွားခဲ့တဲ့နေရာ မှတ်တမ်း</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
 html,body{margin:0;height:100%;font-family:sans-serif;overflow:hidden}
 #map{position:absolute;inset:0}
@@ -16,11 +16,12 @@ html,body{margin:0;height:100%;font-family:sans-serif;overflow:hidden}
 .item{padding:12px;border-bottom:1px solid #ddd;font-size:16px}
 .item button{margin-left:8px;padding:8px 12px;border-radius:999px;border:1px solid #bbb;background:#fff}
 .close{float:right;font-size:22px;border:0;background:none}
-.leaflet-control-layers{font-size:16px}
 #zoom{position:absolute;right:8px;top:110px;z-index:1000;display:flex;flex-direction:column;gap:6px}
 #zoom button{width:42px;height:42px;font-size:24px;font-weight:bold;border:0;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.4)}
 #btnHide{position:absolute;left:8px;bottom:56px;z-index:1001;width:42px;height:42px;font-size:19px;border:0;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.4)}
-body.uihide .bar,body.uihide #status,body.uihide #zoom{display:none}
+#btnLayer{position:absolute;right:8px;top:8px;z-index:1000;width:42px;height:42px;font-size:19px;border:0;border-radius:12px;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#btnNorth{position:absolute;right:8px;top:58px;z-index:1000;width:42px;height:42px;font-size:17px;font-weight:bold;border:0;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+body.uihide .bar,body.uihide #status,body.uihide #zoom,body.uihide #btnLayer,body.uihide #btnNorth{display:none}
 #picker{position:absolute;left:8px;right:8px;bottom:54px;z-index:1002;background:#fff;border-radius:18px;padding:14px;display:none;box-shadow:0 4px 24px rgba(0,0,0,.45)}
 #picker h3{margin:0 0 8px;font-size:16px}
 #picker .row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
@@ -33,9 +34,14 @@ body.uihide .bar,body.uihide #status,body.uihide #zoom{display:none}
 #picker .act button{flex:1;padding:12px;font-size:16px;font-weight:bold;border:0;border-radius:999px}
 #pkSave{background:#1565c0;color:#fff}
 #pkCancel{background:#eee}
-.mk{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.mk{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);cursor:pointer}
+.me{width:18px;height:18px;border-radius:50%;border:3px solid #fff;background:#1a73e8;box-shadow:0 1px 6px rgba(0,0,0,.5)}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5)}
+.maplibregl-ctrl-attrib{font-size:10px}
 </style></head><body>
 <div id="map"></div>
+<button id="btnLayer" title="ဂြိုဟ်တုပုံ / လမ်းမြေပုံ">🗺️</button>
+<button id="btnNorth" title="မြောက်ဘက် ပြန်လှည့်">N↑</button>
 <div id="zoom"><button onclick="map.zoomIn()">+</button><button onclick="map.zoomOut()">−</button></div>
 <div id="status">တည်နေရာ ရှာနေတယ်…</div>
 <button id="btnHide" title="ခလုတ်တွေ ဖျောက်/ပြ">👁</button>
@@ -51,46 +57,82 @@ body.uihide .bar,body.uihide #status,body.uihide #zoom{display:none}
 <input id="pkName" placeholder="နေရာ နာမည်ပေးပါ">
 <div class="act"><button id="pkCancel">မမှတ်တော့ဘူး</button><button id="pkSave">မှတ်ထား</button></div></div>
 <div id="panel"><button class="close" onclick="panel.style.display='none'">✕</button><div id="panelBody"></div></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
-const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:17,attribution:'Esri'});
-const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'OpenStreetMap'});
-const map=L.map('map',{layers:[sat],zoomControl:false,maxZoom:20}).setView([12.7256,98.7104],16);
-
-L.control.layers({'ဂြိုဟ်တုပုံ':sat,'လမ်းမြေပုံ':street},{},{position:'topright'}).addTo(map);
+const SAT='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const STREET='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const map=new maplibregl.Map({container:'map',center:[98.7104,12.7256],zoom:16,maxZoom:20,maxPitch:70,
+ pitchWithRotate:true,touchPitch:true,
+ style:{version:8,sources:{
+  sat:{type:'raster',tiles:[SAT],tileSize:256,maxzoom:17,attribution:'Esri'},
+  street:{type:'raster',tiles:[STREET],tileSize:256,maxzoom:19,attribution:'OpenStreetMap'}},
+ layers:[{id:'sat',type:'raster',source:'sat'},
+         {id:'street',type:'raster',source:'street',layout:{visibility:'none'}}]}});
+map.touchZoomRotate.enableRotation();
 const statusEl=document.getElementById('status'),panel=document.getElementById('panel'),panelBody=document.getElementById('panelBody');
-let me=null,meCircle=null,cur=null,recording=false,track=[],trackLine=null,watchId=null;
+let meMarker=null,cur=null,recording=false,track=[],firstFix=true,layerSat=true;
 let places=JSON.parse(localStorage.getItem('mymap_places')||'[]');
 let trips=JSON.parse(localStorage.getItem('mymap_trips')||'[]');
-function iconFor(p){const sym=p.sym||'📍',col=p.col||'#d32f2f';
- return L.divIcon({className:'',html:'<div class="mk" style="background:'+col+'">'+sym+'</div>',iconSize:[24,24],iconAnchor:[12,12]});}
-let placeMarkers=[],tripLines=[];
 function save(){localStorage.setItem('mymap_places',JSON.stringify(places));localStorage.setItem('mymap_trips',JSON.stringify(trips));}
-function drawPlaces(){placeMarkers.forEach(m=>map.removeLayer(m));placeMarkers=places.map(p=>L.marker([p.lat,p.lng],{icon:iconFor(p)}).addTo(map).bindPopup('<b>'+p.name+'</b><br>'+(p.note||'')+'<br>'+new Date(p.t).toLocaleString()));}
-function drawTrips(){tripLines.forEach(m=>map.removeLayer(m));tripLines=[];
- trips.forEach(t=>{if(t.pts.length>1){const l=L.polyline(t.pts,{color:'#ffeb3b',weight:6,opacity:.95}).addTo(map).bindPopup('<b>'+t.name+'</b>');tripLines.push(l);
- tripLines.push(L.circleMarker(t.pts[0],{color:'#00c853',fillColor:'#00c853',fillOpacity:1,radius:8}).addTo(map));
- tripLines.push(L.circleMarker(t.pts[t.pts.length-1],{color:'#d32f2f',fillColor:'#d32f2f',fillOpacity:1,radius:8}).addTo(map));}});}
+document.getElementById('btnLayer').onclick=function(){layerSat=!layerSat;
+ map.setLayoutProperty('sat','visibility',layerSat?'visible':'none');
+ map.setLayoutProperty('street','visibility',layerSat?'none':'visible');};
+document.getElementById('btnNorth').onclick=function(){map.easeTo({bearing:0,pitch:0});};
+document.getElementById('btnHide').onclick=function(){document.body.classList.toggle('uihide');};
+
+let placeMarkers=[],tripMarkers=[];
+function drawPlaces(){placeMarkers.forEach(m=>m.remove());
+ placeMarkers=places.map(p=>{const el=document.createElement('div');el.className='mk';
+  el.style.background=p.col||'#d32f2f';el.textContent=p.sym||'📍';
+  const m=new maplibregl.Marker({element:el}).setLngLat([p.lng,p.lat])
+   .setPopup(new maplibregl.Popup({offset:14}).setHTML('<b>'+p.name+'</b><br>'+(p.note||'')+'<br>'+new Date(p.t).toLocaleString()))
+   .addTo(map);return m;});}
+function lineData(){const feats=[];
+ trips.forEach(t=>{if(t.pts.length>1)feats.push({type:'Feature',properties:{},
+  geometry:{type:'LineString',coordinates:t.pts.map(q=>[q[1],q[0]])}});});
+ if(track.length>1)feats.push({type:'Feature',properties:{},
+  geometry:{type:'LineString',coordinates:track.map(q=>[q[1],q[0]])}});
+ return{type:'FeatureCollection',features:feats};}
+function drawTrips(){tripMarkers.forEach(m=>m.remove());tripMarkers=[];
+ trips.forEach(t=>{if(t.pts.length>1){
+  [[t.pts[0],'#00c853'],[t.pts[t.pts.length-1],'#d32f2f']].forEach(([q,c])=>{
+   const el=document.createElement('div');el.className='dot';el.style.background=c;
+   tripMarkers.push(new maplibregl.Marker({element:el}).setLngLat([q[1],q[0]]).addTo(map));});}});
+ const src=map.getSource('lines');if(src)src.setData(lineData());}
+map.on('load',function(){
+ map.addSource('lines',{type:'geojson',data:lineData()});
+ map.addLayer({id:'lines',type:'line',source:'lines',
+  paint:{'line-color':'#ffeb3b','line-width':6,'line-opacity':.95},
+  layout:{'line-cap':'round','line-join':'round'}});
+ drawPlaces();drawTrips();
+ if(trips.length&&trips[trips.length-1].pts.length>1){
+  const pts=trips[trips.length-1].pts,b=new maplibregl.LngLatBounds();
+  pts.forEach(q=>b.extend([q[1],q[0]]));map.fitBounds(b,{padding:40});}});
+
+function dist(a,b){const R=6371000,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;
+ const x=Math.sin(dLa/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLo/2)**2;
+ return 2*R*Math.asin(Math.sqrt(x));}
 function onPos(p){cur={lat:p.coords.latitude,lng:p.coords.longitude};
- if(!me){me=L.circleMarker([cur.lat,cur.lng],{color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1,radius:10}).addTo(map);
- meCircle=L.circle([cur.lat,cur.lng],{radius:p.coords.accuracy||30,color:'#1a73e8',weight:1,fillOpacity:.15}).addTo(map);
- map.setView([cur.lat,cur.lng],17);}
- else{me.setLatLng([cur.lat,cur.lng]);meCircle.setLatLng([cur.lat,cur.lng]).setRadius(p.coords.accuracy||30);}
+ if(!meMarker){const el=document.createElement('div');el.className='me';
+  meMarker=new maplibregl.Marker({element:el}).setLngLat([cur.lng,cur.lat]).addTo(map);}
+ else meMarker.setLngLat([cur.lng,cur.lat]);
+ if(firstFix){firstFix=false;map.jumpTo({center:[cur.lng,cur.lat],zoom:17});}
  statusEl.textContent=(recording?'🔴 မှတ်နေတယ် • အမှတ် '+track.length+' • ':'')+cur.lat.toFixed(6)+', '+cur.lng.toFixed(6);
  if(recording){const last=track[track.length-1];
-  if(!last||map.distance([last[0],last[1]],[cur.lat,cur.lng])>=3){track.push([cur.lat,cur.lng]);
-   if(trackLine)trackLine.setLatLngs(track);else trackLine=L.polyline(track,{color:'#ffeb3b',weight:7}).addTo(map);}}}
+  if(!last||dist(last,[cur.lat,cur.lng])>=3){track.push([cur.lat,cur.lng]);
+   const src=map.getSource('lines');if(src)src.setData(lineData());}}}
 function onErr(e){statusEl.textContent='တည်နေရာ မရဘူး။ Location ဖွင့်ပြီး Allow နှိပ်ပေးပါ။';}
-watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+
 document.getElementById('btnRec').onclick=function(){
- if(!recording){recording=true;track=[];if(trackLine){map.removeLayer(trackLine);trackLine=null;}
-  if(cur)track.push([cur.lat,cur.lng]);
+ if(!recording){recording=true;track=[];if(cur)track.push([cur.lat,cur.lng]);
   this.textContent='■ ရပ်ပြီး သိမ်းမယ်';statusEl.textContent='🔴 လမ်းကြောင်း မှတ်နေပြီ။ သွားလို့ရပြီ။';}
  else{recording=false;this.textContent='● စမှတ်';
   if(track.length>1){const name=prompt('ဒီခရီး နာမည်ပေးပါ','ခရီး '+new Date().toLocaleDateString());
-   if(name){trips.push({name:name,t:Date.now(),pts:track});save();drawTrips();statusEl.textContent='သိမ်းပြီးပြီ — '+name;}}
+   if(name){trips.push({name:name,t:Date.now(),pts:track});save();}}
   else statusEl.textContent='အမှတ် နည်းလွန်းလို့ မသိမ်းလိုက်ဘူး။ နည်းနည်း သွားပြီးမှ ရပ်ပါ။';
-  track=[];}};
+  track=[];drawTrips();}};
+
 const SYMS=['●','■','▲','★','📍','⚓','🏠','⚠️','✚','◆'];
 const COLS=['#d32f2f','#00c853','#1565c0','#f9a825','#8e24aa','#fb8c00','#ec407a','#00acc1','#6d4c41','#212121'];
 let pkLatLng=null,pkSym='●',pkCol=COLS[0];
@@ -111,16 +153,18 @@ document.getElementById('pkSave').onclick=function(){
 document.getElementById('btnPin').onclick=function(){
  if(!cur){alert('တည်နေရာ မရသေးဘူး။ ခဏစောင့်ပါ။');return;}
  openPicker(cur.lat,cur.lng);};
-map.on('click',function(e){openPicker(e.latlng.lat,e.latlng.lng);});
+map.on('click',function(e){openPicker(e.lngLat.lat,e.lngLat.lng);});
+
 document.getElementById('btnList').onclick=function(){
  let h='<h3>📍 မှတ်ထားတဲ့နေရာတွေ ('+places.length+')</h3>';
- places.forEach((p,i)=>{h+='<div class="item"><b>'+p.name+'</b> '+(p.note||'')+'<br><small>'+new Date(p.t).toLocaleString()+'</small><button onclick="goPlace('+i+')">မြေပုံမှာ ကြည့်</button><button onclick="delPlace('+i+')">ဖျက်</button></div>';});
+ places.forEach((p,i)=>{h+='<div class="item"><span style="color:'+(p.col||'#d32f2f')+'">'+(p.sym||'📍')+'</span> <b>'+p.name+'</b> '+(p.note||'')+'<br><small>'+new Date(p.t).toLocaleString()+'</small><button onclick="goPlace('+i+')">မြေပုံမှာ ကြည့်</button><button onclick="delPlace('+i+')">ဖျက်</button></div>';});
  h+='<h3>🛣️ လမ်းကြောင်းတွေ ('+trips.length+')</h3>';
  trips.forEach((t,i)=>{h+='<div class="item"><b>'+t.name+'</b><br><small>'+new Date(t.t).toLocaleString()+' • အမှတ် '+t.pts.length+'</small><button onclick="goTrip('+i+')">မြေပုံမှာ ကြည့်</button><button onclick="delTrip('+i+')">ဖျက်</button></div>';});
  if(!places.length&&!trips.length)h+='<div class="item">ဘာမှ မမှတ်ထားရသေးဘူး။</div>';
  panelBody.innerHTML=h;panel.style.display='block';};
-window.goPlace=i=>{panel.style.display='none';map.setView([places[i].lat,places[i].lng],18);};
-window.goTrip=i=>{panel.style.display='none';const pts=trips[i].pts;if(pts.length)map.fitBounds(L.latLngBounds(pts),{padding:[40,40]});};
+window.goPlace=i=>{panel.style.display='none';map.flyTo({center:[places[i].lng,places[i].lat],zoom:18});};
+window.goTrip=i=>{panel.style.display='none';const pts=trips[i].pts;
+ if(pts.length){const b=new maplibregl.LngLatBounds();pts.forEach(q=>b.extend([q[1],q[0]]));map.fitBounds(b,{padding:40});}};
 window.delPlace=i=>{if(confirm('ဖျက်မလား?')){places.splice(i,1);save();drawPlaces();document.getElementById('btnList').click();}};
 window.delTrip=i=>{if(confirm('ဖျက်မလား?')){trips.splice(i,1);save();drawTrips();document.getElementById('btnList').click();}};
 
@@ -137,12 +181,8 @@ document.getElementById('btnDl').onclick=async function(){
  if(!confirm('ဒီနေရာ မြေပုံ '+urls.length+' ပုံ download လုပ်မယ်။ WiFi နဲ့ လုပ်တာ ကောင်းတယ်။ ဆက်လုပ်မလား?'))return;
  const cache=await caches.open('mymap-v1');let done=0,ok=0;
  for(const u of urls){try{const r=await fetch(u);if(r.ok){await cache.put(u,r.clone());ok++;}}catch(e){}
-  done++;if(done%20===0||done===urls.length)statusEl.textContent='⬇ download လုပ်နေတယ်… '+done+' / '+urls.length;}
+  done++;if(done%20===0||done===urls.length)statusEl.textContent='⬇ မြေပုံ download လုပ်နေတယ်… '+done+' / '+urls.length;}
  statusEl.textContent='✅ မြေပုံ download ပြီးပြီ ('+ok+' ပုံ)။ အခု offline သုံးလို့ရပြီ။';
 };
-
-document.getElementById('btnHide').onclick=function(){document.body.classList.toggle('uihide');};
-drawPlaces();drawTrips();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-if(trips.length&&trips[trips.length-1].pts.length>1)map.fitBounds(L.latLngBounds(trips[trips.length-1].pts),{padding:[40,40]});
 </script></body></html>
