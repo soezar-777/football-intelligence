@@ -26,6 +26,8 @@ html,body{margin:0;height:100%;font-family:sans-serif;overflow:hidden}
 #btnLayer{position:absolute;right:8px;top:8px;z-index:1000;width:42px;height:42px;font-size:19px;border:0;border-radius:12px;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.4)}
 #btnNorth{position:absolute;right:8px;top:58px;z-index:1000;width:42px;height:42px;font-size:17px;font-weight:bold;border:0;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.4)}
 body.uihide .bar,body.uihide #status,body.uihide #zoom,body.uihide #btnLayer,body.uihide #btnNorth{display:none}
+#btnLock{position:absolute;left:8px;bottom:106px;z-index:1001;width:42px;height:42px;font-size:19px;border:0;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#lockScreen{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.92);color:#fff;display:none;align-items:center;justify-content:center;text-align:center;font-size:18px;line-height:1.8;padding:24px;box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
 #picker{position:absolute;left:8px;right:8px;bottom:54px;z-index:1002;background:#fff;border-radius:18px;padding:14px;display:none;box-shadow:0 4px 24px rgba(0,0,0,.45)}
 #picker h3{margin:0 0 8px;font-size:16px}
 #picker .row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
@@ -49,6 +51,8 @@ body.uihide .bar,body.uihide #status,body.uihide #zoom,body.uihide #btnLayer,bod
 <div id="zoom"><button onclick="map.zoomIn()">+</button><button onclick="map.zoomOut()">−</button></div>
 <div id="status">တည်နေရာ ရှာနေတယ်…</div>
 <button id="btnHide" title="ခလုတ်တွေ ဖျောက်/ပြ">👁</button>
+<button id="btnLock" title="သော့ခတ်">🔒</button>
+<div id="lockScreen"><div>🔒 သော့ခတ်ထားတယ်<br><span id="lockInfo"></span><br>ဖွင့်ဖို့ ဒီနေရာကို ဖိထားပါ</div></div>
 <div class="bar">
 <button id="btnRec" class="rec">● စမှတ်</button>
 <button id="btnPin" class="main">📍 မှတ်ထား</button>
@@ -132,7 +136,7 @@ function onErr(e){statusEl.textContent='တည်နေရာ မရဘူး။
 navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
 
 document.getElementById('btnRec').onclick=function(){
- if(!recording){recording=true;track=[];if(cur)track.push([cur.lat,cur.lng]);
+ if(!recording){recording=true;track=[];if(cur)track.push([cur.lat,cur.lng]);keepAwake();
   this.textContent='■ ရပ်ပြီး သိမ်းမယ်';statusEl.textContent='🔴 လမ်းကြောင်း မှတ်နေပြီ။ သွားလို့ရပြီ။';}
  else{recording=false;this.textContent='● စမှတ်';
   if(track.length>1){const name=prompt('ဒီခရီး နာမည်ပေးပါ','ခရီး '+new Date().toLocaleDateString());
@@ -160,7 +164,20 @@ document.getElementById('pkSave').onclick=function(){
 document.getElementById('btnPin').onclick=function(){
  if(!cur){alert('တည်နေရာ မရသေးဘူး။ ခဏစောင့်ပါ။');return;}
  openPicker(cur.lat,cur.lng);};
-map.on('click',function(e){openPicker(e.lngLat.lat,e.lngLat.lng);});
+map.on('click',function(e){if(recording)return;openPicker(e.lngLat.lat,e.lngLat.lng);});
+let wakeLock=null,lockTimer=null;
+async function keepAwake(){try{if('wakeLock' in navigator)wakeLock=await navigator.wakeLock.request('screen');}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&recording)keepAwake();});
+const lockScreen=document.getElementById('lockScreen');
+document.getElementById('btnLock').onclick=function(){
+ document.getElementById('lockInfo').textContent=recording?('🔴 လမ်းကြောင်း မှတ်နေတယ် • အမှတ် '+track.length):'လမ်းကြောင်း မမှတ်ရသေးဘူး';
+ lockScreen.style.display='flex';keepAwake();};
+function lockDown(e){e.preventDefault();lockTimer=setTimeout(function(){lockScreen.style.display='none';},1500);}
+function lockUp(){if(lockTimer)clearTimeout(lockTimer);}
+lockScreen.addEventListener('touchstart',lockDown,{passive:false});
+lockScreen.addEventListener('touchend',lockUp);
+lockScreen.addEventListener('mousedown',lockDown);
+lockScreen.addEventListener('mouseup',lockUp);
 
 document.getElementById('btnList').onclick=function(){
  let h='<h3>📍 မှတ်ထားတဲ့နေရာတွေ ('+places.length+')</h3>';
