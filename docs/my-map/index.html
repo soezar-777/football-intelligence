@@ -34,7 +34,7 @@ body.uihide .bar,body.uihide #status,body.uihide #zoom,body.uihide #btnLayer,bod
 #picker .act button{flex:1;padding:12px;font-size:16px;font-weight:bold;border:0;border-radius:999px}
 #pkSave{background:#1565c0;color:#fff}
 #pkCancel{background:#eee}
-.mk{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);cursor:pointer}
+.mk{width:var(--mksize,14px);height:var(--mksize,14px);border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:calc(var(--mksize,14px)*0.62);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);cursor:pointer}
 .me{width:18px;height:18px;border-radius:50%;border:3px solid #fff;background:#1a73e8;box-shadow:0 1px 6px rgba(0,0,0,.5)}
 .dot{width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5)}
 .maplibregl-ctrl-attrib{font-size:10px}
@@ -69,6 +69,9 @@ const map=new maplibregl.Map({container:'map',center:[98.7104,12.7256],zoom:16,m
  layers:[{id:'sat',type:'raster',source:'sat'},
          {id:'street',type:'raster',source:'street',layout:{visibility:'none'}}]}});
 map.touchZoomRotate.enableRotation();
+function mkSize(){const z=map.getZoom();const sz=z<=15?11:(z<17?14:(z<18?17:20));
+ document.documentElement.style.setProperty('--mksize',sz+'px');}
+map.on('zoom',mkSize);
 const statusEl=document.getElementById('status'),panel=document.getElementById('panel'),panelBody=document.getElementById('panelBody');
 let meMarker=null,cur=null,recording=false,track=[],firstFix=true,layerSat=true;
 let places=JSON.parse(localStorage.getItem('mymap_places')||'[]');
@@ -104,7 +107,7 @@ map.on('load',function(){
  map.addLayer({id:'lines',type:'line',source:'lines',
   paint:{'line-color':'#ffeb3b','line-width':6,'line-opacity':.95},
   layout:{'line-cap':'round','line-join':'round'}});
- drawPlaces();drawTrips();
+ mkSize();drawPlaces();drawTrips();
  if(trips.length&&trips[trips.length-1].pts.length>1){
   const pts=trips[trips.length-1].pts,b=new maplibregl.LngLatBounds();
   pts.forEach(q=>b.extend([q[1],q[0]]));map.fitBounds(b,{padding:40});}});
