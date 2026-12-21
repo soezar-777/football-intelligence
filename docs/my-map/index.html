@@ -6,35 +6,38 @@
 <style>
 html,body{margin:0;height:100%;font-family:sans-serif;overflow:hidden}
 #map{position:absolute;inset:0}
-.bar{position:absolute;left:8px;right:8px;bottom:12px;z-index:1000;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.bar button{flex:1;min-width:100px;padding:16px 8px;font-size:17px;font-weight:bold;border:0;border-radius:999px;background:#fff;color:#111;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+.bar{position:absolute;left:6px;right:6px;bottom:8px;z-index:1000;display:flex;gap:6px;justify-content:center}
+.bar button{flex:1;padding:9px 2px;font-size:13px;font-weight:bold;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#111;box-shadow:0 2px 8px rgba(0,0,0,.4);white-space:nowrap}
 .bar button.rec{background:#d32f2f;color:#fff}
 .bar button.main{background:#1565c0;color:#fff}
-#status{position:absolute;top:10px;left:10px;right:70px;z-index:1000;background:rgba(255,255,255,.95);border-radius:14px;padding:10px 14px;font-size:16px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#status{position:absolute;top:8px;left:8px;z-index:1000;background:rgba(255,255,255,.88);border-radius:999px;padding:6px 12px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 #panel{position:absolute;inset:auto 0 0 0;max-height:62%;overflow:auto;z-index:1001;background:#fff;border-radius:20px 20px 0 0;padding:16px;display:none;box-shadow:0 -4px 24px rgba(0,0,0,.4)}
 #panel h3{margin:4px 0 10px}
 .item{padding:12px;border-bottom:1px solid #ddd;font-size:16px}
 .item button{margin-left:8px;padding:8px 12px;border-radius:999px;border:1px solid #bbb;background:#fff}
 .close{float:right;font-size:22px;border:0;background:none}
 .leaflet-control-layers{font-size:16px}
-#zoom{position:absolute;right:10px;top:120px;z-index:1000;display:flex;flex-direction:column;gap:8px}
-#zoom button{width:56px;height:56px;font-size:30px;font-weight:bold;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+#zoom{position:absolute;right:8px;top:110px;z-index:1000;display:flex;flex-direction:column;gap:6px}
+#zoom button{width:42px;height:42px;font-size:24px;font-weight:bold;border:0;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#btnHide{position:absolute;left:8px;bottom:56px;z-index:1001;width:42px;height:42px;font-size:19px;border:0;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+body.uihide .bar,body.uihide #status,body.uihide #zoom{display:none}
 </style></head><body>
 <div id="map"></div>
 <div id="zoom"><button onclick="map.zoomIn()">+</button><button onclick="map.zoomOut()">−</button></div>
 <div id="status">တည်နေရာ ရှာနေတယ်…</div>
+<button id="btnHide" title="ခလုတ်တွေ ဖျောက်/ပြ">👁</button>
 <div class="bar">
 <button id="btnRec" class="rec">● လမ်းကြောင်း စမှတ်</button>
 <button id="btnPin" class="main">📍 ဒီနေရာ မှတ်ထား</button>
 <button id="btnList">📋 စာရင်း</button>
-<button id="btnDl">⬇ မြေပုံ download</button>
+<button id="btnDl">⬇ download</button>
 </div>
 <div id="panel"><button class="close" onclick="panel.style.display='none'">✕</button><div id="panelBody"></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri'});
-const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'OpenStreetMap'});
-const map=L.map('map',{layers:[sat],zoomControl:false}).setView([12.7256,98.7104],16);
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:17,attribution:'Esri'});
+const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'OpenStreetMap'});
+const map=L.map('map',{layers:[sat],zoomControl:false,maxZoom:20}).setView([12.7256,98.7104],16);
 
 L.control.layers({'ဂြိုဟ်တုပုံ':sat,'လမ်းမြေပုံ':street},{},{position:'topright'}).addTo(map);
 const statusEl=document.getElementById('status'),panel=document.getElementById('panel'),panelBody=document.getElementById('panelBody');
@@ -104,10 +107,11 @@ document.getElementById('btnDl').onclick=async function(){
  if(!confirm('ဒီနေရာ မြေပုံ '+urls.length+' ပုံ download လုပ်မယ်။ WiFi နဲ့ လုပ်တာ ကောင်းတယ်။ ဆက်လုပ်မလား?'))return;
  const cache=await caches.open('mymap-v1');let done=0,ok=0;
  for(const u of urls){try{const r=await fetch(u);if(r.ok){await cache.put(u,r.clone());ok++;}}catch(e){}
-  done++;if(done%20===0||done===urls.length)statusEl.textContent='⬇ မြေပုံ download လုပ်နေတယ်… '+done+' / '+urls.length;}
+  done++;if(done%20===0||done===urls.length)statusEl.textContent='⬇ download လုပ်နေတယ်… '+done+' / '+urls.length;}
  statusEl.textContent='✅ မြေပုံ download ပြီးပြီ ('+ok+' ပုံ)။ အခု offline သုံးလို့ရပြီ။';
 };
 
+document.getElementById('btnHide').onclick=function(){document.body.classList.toggle('uihide');};
 drawPlaces();drawTrips();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 if(trips.length&&trips[trips.length-1].pts.length>1)map.fitBounds(L.latLngBounds(trips[trips.length-1].pts),{padding:[40,40]});
