@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SYZ Story, Image & Video Prompt AI</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--subcard:#0b1220;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--border:#334155}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);padding:16px}
+.wrap{max-width:880px;margin:0 auto;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px}
+h1{margin:0 0 4px;font-size:1.35rem}
+p.sub{margin:0;color:var(--muted);font-size:.9rem}
+label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;background:var(--subcard);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:.95rem}
+textarea{min-height:80px;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{border:0;border-radius:9px;padding:9px 13px;font-weight:600;font-size:.88rem;cursor:pointer}
+button:disabled{opacity:.55}
+.primary{background:var(--accent);color:#062033}
+.ghost{background:#334155;color:var(--text)}
+.small{padding:6px 10px;font-size:.8rem}
+.status{font-size:.85rem;color:var(--muted);margin-top:8px}
+.scene-list{display:grid;gap:12px}
+.scene{background:var(--subcard);border:1px solid var(--border);border-radius:12px;padding:14px}
+.scene-head{display:flex;justify-content:space-between;margin-bottom:8px;font-weight:700;color:var(--accent)}
+.block-label{font-size:.78rem;color:var(--muted);margin:10px 0 4px;text-transform:uppercase}
+.block-text{white-space:pre-wrap;line-height:1.65;font-size:.95rem;margin:0}
+.overlay-text{color:#fde68a;background:#231d0b;padding:8px 10px;border-radius:8px;border:1px solid #5c4813;font-weight:600}
+.prompt-text{color:#e2e8f0;font-family:ui-monospace,Menlo,monospace;font-size:.85rem;background:#111827;padding:9px 10px;border-radius:8px;border:1px solid #1f2937}
+.video-text{color:#bae6fd;background:#0c1929;border-color:#1e3a5f}
+.neg-text{color:#fecaca;background:#1f1116;border-color:#4c1d24}
+.scene-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="card">
+<h1>Story, Image &amp; Video Prompt AI</h1>
+<p class="sub">VO၊ On-screen Text၊ Lock၊ Image/Video Prompt နဲ့ Negative Prompt ပါတဲ့ Storyboard Generator</p>
+<label>Gemini API Key (ဒီဖုန်း browser ထဲမှာပဲ သိမ်းမယ်)</label>
+<input id="apiKey" type="password" placeholder="AIza..." autocomplete="off" />
+<label>Character / Product Lock (Scene တိုင်းမှာ မပြောင်းအောင် ထိန်းမယ့် အချက်)</label>
+<textarea id="lockBox" placeholder="ဥပမာ - Same Myanmar male model in green polo shirt, consistent face and lighting"></textarea>
+<label>Default Negative Prompt</label>
+<input id="negBox" type="text" value="blurry, low resolution, extra fingers, deformed face, text errors, misspelled words, watermark, logo distortion, oversaturated" />
+<div class="row">
+<div><label>အမျိုးအစား</label><select id="genre">
+<option value="TikTok / Reels Ad">TikTok / Reels ဇာတ်ညွှန်း</option>
+<option value="Drama">Drama / လူမှုဘဝ</option>
+<option value="Romance">Romance / အချစ်</option>
+<option value="Mystery">Mystery / လျှို့ဝှက်</option>
+<option value="Sci-Fi">Sci-Fi / စိတ်ကူးယဉ်</option>
+</select></div>
+<div><label>လေသံ</label><select id="tone">
+<option value="Emotional &amp; Natural Burmese">ထိရှစေပြီး သဘာဝကျသော</option>
+<option value="Energetic &amp; Hooked">အာရုံဖမ်းစားသော (Hook)</option>
+<option value="Suspenseful">ရင်ခုန်စရာ</option>
+</select></div>
+<div><label>Scene အရေအတွက်</label><select id="scenesCount">
+<option value="3">3 Scenes</option><option value="4" selected>4 Scenes</option>
+<option value="6">6 Scenes</option><option value="8">8 Scenes</option>
+</select></div>
+<div><label>Aspect Ratio</label><select id="ratio">
+<option value="9:16" selected>9:16 (TikTok / Reels)</option>
+<option value="16:9">16:9 (YouTube)</option>
+<option value="1:1">1:1 (Square)</option>
+</select></div>
+</div>
+<label>ဇာတ်လမ်းအကြောင်းအရာ / ဇာတ်ကောင်</label>
+<textarea id="prompt" placeholder="ဥပမာ - နေပူထဲမှာ မောပန်းနေရာက ထုတ်ကုန်ကို တွေ့ပြီး လန်းဆန်းသွားတဲ့ ၁၀ စက္ကန့် ကြော်ငြာ..."></textarea>
+<div class="btns">
+<button class="primary" id="generateBtn">Storyboard ထုတ်မယ်</button>
+<button class="ghost" id="copyAllBtn">အားလုံး Copy</button>
+<button class="ghost" id="downloadTxtBtn">Download TXT</button>
+<button class="ghost" id="downloadJsonBtn">Download JSON</button>
+</div>
+<div class="status" id="status">အသင့်ဖြစ်ပါပြီ။</div>
+</div>
+<div class="card">
+<div id="titleBox" style="font-size:1.1rem;font-weight:700;margin-bottom:10px;"></div>
+<div class="scene-list" id="sceneList"><div class="status" style="margin:0;">ဒီနေရာမှာ Scene အလိုက် VO, On-screen Text, Image Prompt, Video Prompt နဲ့ Negative Prompt တွေ ထွက်လာပါမယ်။</div></div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const keyInput=$("apiKey"),lockInput=$("lockBox"),negInput=$("negBox"),generateBtn=$("generateBtn"),sceneListEl=$("sceneList"),titleBoxEl=$("titleBox"),statusEl=$("status");
+let lastData=null;
+const get=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+keyInput.value=get("syz_story_gemini_key")||"";
+lockInput.value=get("syz_story_lock_anchor")||"";
+const sn=get("syz_story_negative_prompt"); if(sn!==null)negInput.value=sn;
+keyInput.addEventListener("change",()=>set("syz_story_gemini_key",keyInput.value.trim()));
+lockInput.addEventListener("change",()=>set("syz_story_lock_anchor",lockInput.value.trim()));
+negInput.addEventListener("change",()=>set("syz_story_negative_prompt",negInput.value.trim()));
+async function copyText(text,label){
+ if(!text){statusEl.textContent=label+" ထဲမှာ Copy ကူးစရာ မရှိပါ။";return}
+ try{await navigator.clipboard.writeText(text);statusEl.textContent=label+" ကို Copy ကူးပြီးပါပြီ။"}
+ catch{const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();statusEl.textContent=label+" ကို Copy ကူးပြီးပါပြီ။"}
+}
+function applyLock(base,lock,ratio){
+ const parts=[]; if(lock)parts.push("Consistency lock: "+lock);
+ if(base&&base.trim())parts.push(base.trim());
+ if(ratio)parts.push("aspect ratio "+ratio);
+ return parts.join(", ");
+}
+function mergeNegative(extra,base){
+ if(!base)return extra||""; if(!extra)return base;
+ const bl=base.toLowerCase();
+ const parts=extra.split(",").map(s=>s.trim()).filter(s=>s&&!bl.includes(s.toLowerCase()));
+ return parts.length?base+", "+parts.join(", "):base;
+}
+function parseJsonSafe(raw){
+ const t=(raw||"").trim(); const f=t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+ const c=f?f[1].trim():t;
+ try{return JSON.parse(c)}catch{
+  const a=c.indexOf("{"),b=c.lastIndexOf("}");
+  if(a!==-1&&b>a)return JSON.parse(c.slice(a,b+1));
+  throw new Error("Invalid JSON response from model");
+ }
+}
+function offlineData(prompt,genre,count,ratio,neg){
+ const topic=prompt.trim()||"မမျှော်လင့်ထားတဲ့ တွေ့ဆုံမှုတစ်ခု"; const scenes=[];
+ for(let i=1;i<=count;i++)scenes.push({scene:i,duration:i===1?"0-3s":((i-1)*3)+"-"+(i*3)+"s",
+  voiceover:topic+" နဲ့ ဆက်စပ်တဲ့ အခန်း ("+i+") ဇာတ်ညွှန်း။ (API Key ထည့်ရင် သဘာဝကျတဲ့ မြန်မာ VO အပြည့်အစုံ ထွက်ပါမယ်။)",
+  on_screen_text:i===1?"ဒါကို သိထားသင့်တယ်":"အခန်း ("+i+")",
+  image_prompt:'Hyper-realistic cinematic photo, scene '+i+' of '+count+' about "'+topic+'", '+genre+' mood, natural lighting, sharp focus, no text, no watermark',
+  video_prompt:"Slow cinematic push-in camera movement, subtle natural motion, realistic lighting, smooth 24fps, "+genre+" atmosphere",
+  negative_prompt:neg});
+ return{title:topic.slice(0,40),scenes};
+}
+function renderScenes(data){
+ const lock=lockInput.value.trim(),defNeg=negInput.value.trim(),ratio=$("ratio").value;
+ const raw=Array.isArray(data&&data.scenes)?data.scenes:[];
+ if(!raw.length){sceneListEl.innerHTML='<div class="status">Scene အချက်အလက် မထွက်လာပါ။ ထပ်စမ်းကြည့်ပါ။</div>';lastData=null;return}
+ const norm={title:(data.title||"").trim(),lock,ratio,scenes:raw.map((it,idx)=>({
+  scene:Number(it&&it.scene)||idx+1,duration:((it&&it.duration)||"").trim(),
+  voiceover:((it&&it.voiceover)||"").trim(),on_screen_text:((it&&it.on_screen_text)||"").trim(),
+  image_prompt:applyLock((it&&it.image_prompt)||"",lock,ratio),
+  video_prompt:applyLock((it&&it.video_prompt)||"",lock,ratio),
+  negative_prompt:mergeNegative((it&&it.negative_prompt)||"",defNeg)}))};
+ lastData=norm;
+ titleBoxEl.textContent=norm.title?"ခေါင်းစဉ် - "+norm.title:"";
+ sceneListEl.innerHTML="";
+ norm.scenes.forEach(item=>{
+  const card=document.createElement("div");card.className="scene";
+  card.innerHTML='<div class="scene-head"><span>Scene '+item.scene+'</span><span style="color:#94a3b8;font-size:.82rem;">'+item.duration+'</span></div>'
+  +'<div class="block-label">Voiceover (Burmese)</div><p class="block-text vo"></p>'
+  +'<div class="block-label">On-screen Text</div><p class="block-text overlay-text ov"></p>'
+  +'<div class="block-label">AI Image Prompt</div><p class="block-text prompt-text img"></p>'
+  +'<div class="block-label">Video Motion Prompt</div><p class="block-text prompt-text video-text vid"></p>'
+  +'<div class="block-label">Negative Prompt</div><p class="block-text prompt-text neg-text neg"></p>'
+  +'<div class="scene-actions"><button class="ghost small cvo">Copy VO</button><button class="ghost small cov">Copy Text</button><button class="ghost small cimg">Copy Image</button><button class="ghost small cvid">Copy Video</button><button class="ghost small cneg">Copy Negative</button></div>';
+  card.querySelector(".vo").textContent=item.voiceover;
+  card.querySelector(".ov").textContent=item.on_screen_text;
+  card.querySelector(".img").textContent=item.image_prompt;
+  card.querySelector(".vid").textContent=item.video_prompt;
+  card.querySelector(".neg").textContent=item.negative_prompt;
+  card.querySelector(".cvo").onclick=()=>copyText(item.voiceover,"Scene "+item.scene+" Voiceover");
+  card.querySelector(".cov").onclick=()=>copyText(item.on_screen_text,"Scene "+item.scene+" On-screen Text");
+  card.querySelector(".cimg").onclick=()=>copyText(item.image_prompt,"Scene "+item.scene+" Image Prompt");
+  card.querySelector(".cvid").onclick=()=>copyText(item.video_prompt,"Scene "+item.scene+" Video Prompt");
+  card.querySelector(".cneg").onclick=()=>copyText(item.negative_prompt,"Scene "+item.scene+" Negative Prompt");
+  sceneListEl.appendChild(card);
+ });
+}
+function txtExport(d){
+ return["ခေါင်းစဉ် - "+(d.title||""),d.lock?"Lock: "+d.lock:"","Ratio: "+(d.ratio||""),
+ ...d.scenes.map(s=>"\n[Scene "+s.scene+" | "+s.duration+"]\nVO: "+s.voiceover+"\nOn-screen Text: "+s.on_screen_text+"\nImage Prompt: "+s.image_prompt+"\nVideo Prompt: "+s.video_prompt+"\nNegative: "+s.negative_prompt)
+ ].filter(Boolean).join("\n");
+}
+function download(name,content,mime){
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type:mime}));a.download=name;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+async function runGenerate(){
+ const apiKey=keyInput.value.trim(),lock=lockInput.value.trim(),neg=negInput.value.trim();
+ const genre=$("genre").value,tone=$("tone").value,count=Number($("scenesCount").value)||4,ratio=$("ratio").value,prompt=$("prompt").value.trim();
+ if(!prompt){statusEl.textContent="ဇာတ်လမ်းအကြောင်းအရာ အနည်းငယ် ထည့်ပေးပါ။";return}
+ if(!apiKey){renderScenes(offlineData(prompt,genre,count,ratio,neg));statusEl.textContent="API Key မရှိသေးတဲ့အတွက် Offline Draft ထုတ်ပေးထားပါတယ်။";return}
+ generateBtn.disabled=true;statusEl.textContent="Storyboard ရေးနေပါတယ်...";
+ const instruction="Create a "+count+"-scene storyboard based on:\nGenre: "+genre+"\nTone: "+tone+"\nAspect Ratio: "+ratio+"\nCharacter / Product Lock: "+(lock||"None specified")+"\nDefault Negative Prompt: "+(neg||"blurry, watermark")+"\nIdea: "+prompt+"\n\nReturn ONLY valid JSON with this exact schema:\n{\"title\":\"short Burmese title\",\"scenes\":[{\"scene\":1,\"duration\":\"0-3s\",\"voiceover\":\"natural Burmese voiceover\",\"on_screen_text\":\"short Burmese caption\",\"image_prompt\":\"English AI image prompt\",\"video_prompt\":\"English AI video motion prompt\",\"negative_prompt\":\"extra negative terms only\"}]}";
+ try{
+  const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+encodeURIComponent(apiKey),{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({contents:[{parts:[{text:instruction}]}],generationConfig:{responseMimeType:"application/json"}})});
+  const data=await res.json();
+  if(!res.ok)throw new Error((data.error&&data.error.message)||("HTTP "+res.status));
+  const raw=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text)||"{}";
+  renderScenes(parseJsonSafe(raw));
+  statusEl.textContent=lastData?"ပြီးပါပြီ။":"Scene အချက်အလက် မပြည့်စုံပါ။";
+ }catch(err){statusEl.textContent="အမှားဖြစ်သွားတယ် - "+err.message}
+ finally{generateBtn.disabled=false}
+}
+generateBtn.addEventListener("click",runGenerate);
+$("copyAllBtn").onclick=()=>{if(!lastData){statusEl.textContent="အရင် Storyboard ထုတ်ပြီးမှ Copy ကူးပါ။";return}copyText(txtExport(lastData),"အားလုံး")};
+$("downloadTxtBtn").onclick=()=>{if(!lastData){statusEl.textContent="အရင် Storyboard ထုတ်ပြီးမှ Download ဆွဲပါ။";return}download("storyboard.txt",txtExport(lastData),"text/plain;charset=utf-8")};
+$("downloadJsonBtn").onclick=()=>{if(!lastData){statusEl.textContent="အရင် Storyboard ထုတ်ပြီးမှ Download ဆွဲပါ။";return}download("storyboard.json",JSON.stringify(lastData,null,2),"application/json;charset=utf-8")};
+</script>
+</body>
+</html>
