@@ -105,7 +105,7 @@ button:disabled{opacity:.55}
 <div><label>အမျိုးအစား</label><select id="wGenre">
 <option>လူမှုဘဝ Drama</option><option>အချစ် Romance</option><option>လျှို့ဝှက်ဆန်းကြယ် Mystery</option><option>သရဲ/ပရလောက Supernatural</option>
 <option>ကြောက်စရာ Horror</option><option>စိတ်ကူးယဉ် Sci-Fi</option><option>ရယ်စရာ Comedy</option>
-<option>ဘဝသင်ခန်းစာ</option>
+<option>ဘဝသင်ခန်းစာ</option><option>ပညာပေး + ဗဟုသုတ</option>
 </select></div>
 <div><label>အဆုံးသတ်</label><select id="wEnding">
 <option value="surprise twist ending">မမျှော်လင့်တဲ့ လှည့်ကွက်</option>
@@ -247,7 +247,7 @@ async function runWrite(){
  if(!idea){$("wStatus").textContent="အကြောင်းအရာ အနည်းငယ် ထည့်ပေးပါ။";return}
  if(!apiKey){$("wStatus").textContent="အပေါ်မှာ Gemini API Key အရင် ထည့်ပေးပါ။";return}
  $("writeBtn").disabled=true;$("wStatus").textContent="စာရေးဆရာ ရေးနေပါတယ်...";
- const instruction="You are a world-class professional fiction writer writing in beautiful, natural literary Burmese (Myanmar language). Study and apply the storytelling TECHNIQUES of master writers, but create a completely ORIGINAL story — never copy any existing story, plot, or text.\n\nTechnique to apply: "+$("wStyle").value+"\nGenre: "+$("wGenre").value+"\nLength: "+$("wLength").value+"\nEnding: "+$("wEnding").value+"\nIdea: "+idea+"\n\nRules:\n1. First line must be a powerful HOOK that makes the reader unable to stop.\n2. Show, don't tell. Vivid scenes, real dialogue, deep emotion.\n3. Build tension gradually; every scene must move the story forward.\n4. Characters must feel like real Myanmar people with real lives.\n5. Ending must be unforgettable and earned by the story.\n6. Write ONLY in Burmese. Start with an attractive title, then the story. No explanation, no notes.";
+ const instruction="You are a world-class professional fiction writer writing in beautiful, natural literary Burmese (Myanmar language). Study and apply the storytelling TECHNIQUES of master writers, but create a completely ORIGINAL story — never copy any existing story, plot, or text.\n\nTechnique to apply: "+$("wStyle").value+"\nGenre: "+$("wGenre").value+"\nLength: "+$("wLength").value+"\nEnding: "+$("wEnding").value+"\nIdea: "+idea+"\n\nRules:\n1. First line must be a powerful HOOK that makes the reader unable to stop.\n2. Show, don't tell. Vivid scenes, real dialogue, deep emotion.\n3. Build tension gradually; every scene must move the story forward.\n4. Characters must feel like real Myanmar people with real lives.\n5. Ending must be unforgettable and earned by the story.\n6. Write ONLY in Burmese. Start with an attractive title, then the story. No explanation, no notes.\n7. Write like a real human master writer, never like AI: no cliches, no repetitive phrases, no preaching. Vary sentence length naturally.\n8. Make the reader LIVE inside the story: sensory details (sound, smell, touch, light), inner thoughts, small real-life details of Myanmar people.\n9. Weave real knowledge and life lessons naturally into events and dialogue so readers learn without feeling taught; the lesson must stay in the heart as a memory, shown through consequences, never lectured.\n10. Every character speaks differently, like real people. Emotion must be earned, not announced.";
  try{
   const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="+encodeURIComponent(apiKey),{
    method:"POST",headers:{"Content-Type":"application/json"},
