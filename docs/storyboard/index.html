@@ -221,6 +221,26 @@ function download(name,content,mime){
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type:mime}));a.download=name;
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
+async function callGemini(apiKey,instruction,jsonMode){
+ const models=["gemini-3.5-flash-lite","gemini-3.5-flash","gemini-2.5-flash-lite","gemini-flash-lite-latest"];
+ let lastErr=null;
+ for(const m of models){
+  for(let attempt=0;attempt<2;attempt++){
+   try{
+    const body={contents:[{parts:[{text:instruction}]}]};
+    if(jsonMode)body.generationConfig={responseMimeType:"application/json"};
+    const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent?key="+encodeURIComponent(apiKey),{
+     method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const data=await res.json();
+    if(res.ok)return (data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text)||"";
+    lastErr=new Error((data.error&&data.error.message)||("HTTP "+res.status));
+    if(res.status!==429&&res.status!==503&&res.status!==500)throw lastErr;
+   }catch(e){lastErr=e;if(e.message&&!/429|503|500|high demand|overloaded/i.test(e.message))throw e;}
+   await new Promise(r=>setTimeout(r,3000));
+  }
+ }
+ throw lastErr||new Error("Model အားလုံး အလုပ်များနေတယ်။ ခဏနေမှ ထပ်စမ်းပါ။");
+}
 async function runGenerate(){
  const apiKey=keyInput.value.trim(),lock=lockInput.value.trim(),neg=negInput.value.trim();
  const genre=$("genre").value,tone=$("tone").value,count=Number($("scenesCount").value)||4,ratio=$("ratio").value,prompt=$("prompt").value.trim();
@@ -229,12 +249,7 @@ async function runGenerate(){
  generateBtn.disabled=true;statusEl.textContent="Storyboard ရေးနေပါတယ်...";
  const instruction="Create a "+count+"-scene storyboard based on:\nGenre: "+genre+"\nTone: "+tone+"\nAspect Ratio: "+ratio+"\nCharacter / Product Lock: "+(lock||"None specified")+"\nDefault Negative Prompt: "+(neg||"blurry, watermark")+"\nIdea: "+prompt+"\n\nReturn ONLY valid JSON with this exact schema:\n{\"title\":\"short Burmese title\",\"scenes\":[{\"scene\":1,\"duration\":\"0-3s\",\"voiceover\":\"natural Burmese voiceover\",\"on_screen_text\":\"short Burmese caption\",\"image_prompt\":\"English AI image prompt\",\"video_prompt\":\"English AI video motion prompt\",\"negative_prompt\":\"extra negative terms only\"}]}";
  try{
-  const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="+encodeURIComponent(apiKey),{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({contents:[{parts:[{text:instruction}]}],generationConfig:{responseMimeType:"application/json"}})});
-  const data=await res.json();
-  if(!res.ok)throw new Error((data.error&&data.error.message)||("HTTP "+res.status));
-  const raw=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text)||"{}";
+  const raw=(await callGemini(apiKey,instruction,true))||"{}";
   renderScenes(parseJsonSafe(raw));
   statusEl.textContent=lastData?"ပြီးပါပြီ။":"Scene အချက်အလက် မပြည့်စုံပါ။";
  }catch(err){statusEl.textContent="အမှားဖြစ်သွားတယ် - "+err.message}
@@ -249,12 +264,7 @@ async function runWrite(){
  $("writeBtn").disabled=true;$("wStatus").textContent="စာရေးဆရာ ရေးနေပါတယ်...";
  const instruction="You are a world-class professional fiction writer writing in beautiful, natural literary Burmese (Myanmar language). Study and apply the storytelling TECHNIQUES of master writers, but create a completely ORIGINAL story — never copy any existing story, plot, or text.\n\nTechnique to apply: "+$("wStyle").value+"\nGenre: "+$("wGenre").value+"\nLength: "+$("wLength").value+"\nEnding: "+$("wEnding").value+"\nIdea: "+idea+"\n\nRules:\n1. First line must be a powerful HOOK that makes the reader unable to stop.\n2. Show, don't tell. Vivid scenes, real dialogue, deep emotion.\n3. Build tension gradually; every scene must move the story forward.\n4. Characters must feel like real Myanmar people with real lives.\n5. Ending must be unforgettable and earned by the story.\n6. Write ONLY in Burmese. Start with an attractive title, then the story. No explanation, no notes.\n7. Write like a real human master writer, never like AI: no cliches, no repetitive phrases, no preaching. Vary sentence length naturally.\n8. Make the reader LIVE inside the story: sensory details (sound, smell, touch, light), inner thoughts, small real-life details of Myanmar people.\n9. Weave real knowledge and life lessons naturally into events and dialogue so readers learn without feeling taught; the lesson must stay in the heart as a memory, shown through consequences, never lectured.\n10. Every character speaks differently, like real people. Emotion must be earned, not announced.";
  try{
-  const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="+encodeURIComponent(apiKey),{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({contents:[{parts:[{text:instruction}]}]})});
-  const data=await res.json();
-  if(!res.ok)throw new Error((data.error&&data.error.message)||("HTTP "+res.status));
-  lastStory=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text)||"";
+  lastStory=await callGemini(apiKey,instruction,false);
   $("storyOut").textContent=lastStory;
   $("wStatus").textContent=lastStory?"ပြီးပါပြီ။":"ဇာတ်လမ်း မထွက်လာပါ။ ထပ်စမ်းကြည့်ပါ။";
  }catch(err){$("wStatus").textContent="အမှားဖြစ်သွားတယ် - "+err.message}
