@@ -38,8 +38,8 @@ button:disabled{opacity:.55}
 <body>
 <div class="wrap">
 <div class="card">
-<h1>Story, Image &amp; Video Prompt AI</h1>
-<p class="sub">VO၊ On-screen Text၊ Lock၊ Image/Video Prompt နဲ့ Negative Prompt ပါတဲ့ Storyboard Generator</p>
+<h1>SYZ Professional Writer AI</h1>
+<p class="sub">ကမ္ဘာကျော် စာရေးဆရာတွေရဲ့ နည်းစနစ်ကို လေ့လာပြီး Hook ဖြစ်တဲ့ ဇာတ်လမ်းတို/ရှည် အသစ်ဖန်တီးရေးပေးတဲ့ စာရေးဆရာ AI + Storyboard Generator</p>
 <label>Gemini API Key (ဒီဖုန်း browser ထဲမှာပဲ သိမ်းမယ်)</label>
 <input id="apiKey" type="password" placeholder="AIza..." autocomplete="off" />
 <label>Character / Product Lock (Scene တိုင်းမှာ မပြောင်းအောင် ထိန်းမယ့် အချက်)</label>
@@ -78,6 +78,47 @@ button:disabled{opacity:.55}
 <button class="ghost" id="downloadJsonBtn">Download JSON</button>
 </div>
 <div class="status" id="status">အသင့်ဖြစ်ပါပြီ။</div>
+</div>
+<div class="card">
+<h1 style="font-size:1.15rem;">✍️ Professional စာရေးဆရာ</h1>
+<p class="sub">အကြောင်းအရာ တခုပေးလိုက် — Hook အဖွင့်၊ ဇာတ်လမ်းအလယ် အတက်အကျ၊ မမျှော်လင့်တဲ့ အဆုံးသတ်နဲ့ အသစ်ဖန်တီးရေးပေးမယ်။</p>
+<div class="row">
+<div><label>ရေးဟန် (နည်းစနစ်)</label><select id="wStyle">
+<option value="O. Henry style twist ending technique">O. Henry — အဆုံးမှာ လှည့်ကွက်</option>
+<option value="Chekhov technique: quiet realism, every detail matters">Chekhov — တိတ်ဆိတ်ပြီး နက်ရှိုင်းသော</option>
+<option value="Hemingway iceberg technique: short sentences, hidden emotion">Hemingway — တိုတိုနဲ့ ထိသော</option>
+<option value="Murakami technique: surreal everyday, lonely mood">Murakami — အိပ်မက်ဆန် အထီးကျန်</option>
+<option value="Gabriel Garcia Marquez magical realism technique">Márquez — မှော်ဆန် လက်တွေ့</option>
+<option value="Stephen King suspense technique: ordinary place turns terrifying">Stephen King — ရင်ခုန် ကြောက်စရာ</option>
+<option value="Agatha Christie mystery technique: clues and final reveal">Agatha Christie — စုံထောက် လျှို့ဝှက်</option>
+<option value="mixed master techniques, original voice">ဆရာကြီးများ ပေါင်းစပ် — ကိုယ်ပိုင်ဟန်</option>
+</select></div>
+<div><label>အရှည်</label><select id="wLength">
+<option value="very short story, about 300-500 Burmese words">အတိုဆုံး (Hook စမ်း)</option>
+<option value="short story, about 800-1200 Burmese words" selected>ဇာတ်လမ်းတို</option>
+<option value="long story, about 2000-3000 Burmese words with chapters">ဇာတ်လမ်းရှည် (အခန်းခွဲ)</option>
+</select></div>
+<div><label>အမျိုးအစား</label><select id="wGenre">
+<option>လူမှုဘဝ Drama</option><option>အချစ် Romance</option><option>လျှို့ဝှက် Mystery</option>
+<option>ကြောက်စရာ Horror</option><option>စိတ်ကူးယဉ် Sci-Fi</option><option>ရယ်စရာ Comedy</option>
+<option>ဘဝသင်ခန်းစာ</option>
+</select></div>
+<div><label>အဆုံးသတ်</label><select id="wEnding">
+<option value="surprise twist ending">မမျှော်လင့်တဲ့ လှည့်ကွက်</option>
+<option value="emotional tearful ending">မျက်ရည်ကျစေသော</option>
+<option value="happy warm ending">နွေးထွေး ပျော်ရွှင်</option>
+<option value="open ending that makes readers think">တွေးစရာ ချန်ထားသော</option>
+</select></div>
+</div>
+<label>ဇာတ်လမ်း အကြောင်းအရာ / အစပျိုး အကြံ</label>
+<textarea id="wIdea" placeholder="ဥပမာ - ညစောင့်တယောက် ကန်ဘေးမှာ ထူးဆန်းတဲ့ အသံကြားရပြီး..."></textarea>
+<div class="btns">
+<button class="primary" id="writeBtn">ဇာတ်လမ်း ရေးပေးပါ</button>
+<button class="ghost" id="copyStoryBtn">ဇာတ်လမ်း Copy</button>
+<button class="ghost" id="toStoryboardBtn">Storyboard ထဲ ပို့မယ်</button>
+</div>
+<div class="status" id="wStatus"></div>
+<div id="storyOut" class="block-text" style="margin-top:10px;"></div>
 </div>
 <div class="card">
 <div id="titleBox" style="font-size:1.1rem;font-weight:700;margin-bottom:10px;"></div>
@@ -196,6 +237,28 @@ async function runGenerate(){
  finally{generateBtn.disabled=false}
 }
 generateBtn.addEventListener("click",runGenerate);
+let lastStory="";
+async function runWrite(){
+ const apiKey=keyInput.value.trim(),idea=$("wIdea").value.trim();
+ if(!idea){$("wStatus").textContent="အကြောင်းအရာ အနည်းငယ် ထည့်ပေးပါ။";return}
+ if(!apiKey){$("wStatus").textContent="အပေါ်မှာ Gemini API Key အရင် ထည့်ပေးပါ။";return}
+ $("writeBtn").disabled=true;$("wStatus").textContent="စာရေးဆရာ ရေးနေပါတယ်...";
+ const instruction="You are a world-class professional fiction writer writing in beautiful, natural literary Burmese (Myanmar language). Study and apply the storytelling TECHNIQUES of master writers, but create a completely ORIGINAL story — never copy any existing story, plot, or text.\n\nTechnique to apply: "+$("wStyle").value+"\nGenre: "+$("wGenre").value+"\nLength: "+$("wLength").value+"\nEnding: "+$("wEnding").value+"\nIdea: "+idea+"\n\nRules:\n1. First line must be a powerful HOOK that makes the reader unable to stop.\n2. Show, don't tell. Vivid scenes, real dialogue, deep emotion.\n3. Build tension gradually; every scene must move the story forward.\n4. Characters must feel like real Myanmar people with real lives.\n5. Ending must be unforgettable and earned by the story.\n6. Write ONLY in Burmese. Start with an attractive title, then the story. No explanation, no notes.";
+ try{
+  const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="+encodeURIComponent(apiKey),{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({contents:[{parts:[{text:instruction}]}]})});
+  const data=await res.json();
+  if(!res.ok)throw new Error((data.error&&data.error.message)||("HTTP "+res.status));
+  lastStory=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text)||"";
+  $("storyOut").textContent=lastStory;
+  $("wStatus").textContent=lastStory?"ပြီးပါပြီ။":"ဇာတ်လမ်း မထွက်လာပါ။ ထပ်စမ်းကြည့်ပါ။";
+ }catch(err){$("wStatus").textContent="အမှားဖြစ်သွားတယ် - "+err.message}
+ finally{$("writeBtn").disabled=false}
+}
+$("writeBtn").addEventListener("click",runWrite);
+$("copyStoryBtn").onclick=()=>copyText(lastStory,"ဇာတ်လမ်း");
+$("toStoryboardBtn").onclick=()=>{if(!lastStory){$("wStatus").textContent="အရင် ဇာတ်လမ်း ရေးပြီးမှ ပို့ပါ။";return}$("prompt").value=lastStory.slice(0,1500);window.scrollTo({top:0,behavior:"smooth"});statusEl.textContent="ဇာတ်လမ်းကို Storyboard အကွက်ထဲ ပို့ပြီးပါပြီ။ Storyboard ထုတ်မယ် နှိပ်ပါ။";};
 $("copyAllBtn").onclick=()=>{if(!lastData){statusEl.textContent="အရင် Storyboard ထုတ်ပြီးမှ Copy ကူးပါ။";return}copyText(txtExport(lastData),"အားလုံး")};
 $("downloadTxtBtn").onclick=()=>{if(!lastData){statusEl.textContent="အရင် Storyboard ထုတ်ပြီးမှ Download ဆွဲပါ။";return}download("storyboard.txt",txtExport(lastData),"text/plain;charset=utf-8")};
 $("downloadJsonBtn").onclick=()=>{if(!lastData){statusEl.textContent="အရင် Storyboard ထုတ်ပြီးမှ Download ဆွဲပါ။";return}download("storyboard.json",JSON.stringify(lastData,null,2),"application/json;charset=utf-8")};
