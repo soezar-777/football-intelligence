@@ -1,96 +1,1314 @@
-<!doctype html><html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Speaking Guide Pro</title><style>
-*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:linear-gradient(160deg,#0b1220,#172554);color:#fff;padding:16px;min-height:100vh}
-h1{font-size:24px;margin:4px 0}.sub{color:#bfdbfe}.card{background:rgba(255,255,255,.08);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 8px 24px rgba(0,0,0,.3)}
-button{background:#2563eb;color:#fff;border:0;border-radius:12px;padding:12px 16px;font-size:16px;margin:4px;cursor:pointer}button:active{transform:scale(.98)}
-.green{background:#16a34a}.gray{background:#475569}
-input,select{width:100%;padding:13px;border-radius:12px;border:0;font-size:16px;margin:6px 0}
-.en{font-size:22px;font-weight:700;line-height:1.4}.my{color:#cbd5e1;line-height:1.6}
-.bar{height:10px;background:#334155;border-radius:99px;overflow:hidden}.fill{height:100%;background:#22c55e;transition:.3s}
-.badge{display:inline-block;background:#1d4ed8;padding:4px 10px;border-radius:99px;font-size:13px}
-</style></head><body>
-<h1>🗣️ English Speaking Guide Pro</h1><p class="sub">နေ့တိုင်း ၁၀ မိနစ် လေ့ကျင့်ပါ ကိုကြီးစိုး</p>
-<div class="card"><span class="badge" id="score">အမှတ် 0</span> <span class="badge" id="prog">1 / 20</span><div class="bar" style="margin-top:10px"><div class="fill" id="fill" style="width:5%"></div></div></div>
-<div class="card"><h2>📚 ဒီနေ့ စကားပြော</h2>
-<select id="cat" onchange="filterCat()"><option value="all">အကုန်</option><option value="daily">နေ့စဉ်</option><option value="work">အလုပ်ခွင်</option><option value="travel">ခရီး/ဈေး</option></select>
-<div id="lesson"></div>
-<button onclick="speak()">🔊 အသံနားထောင်</button><button class="gray" onclick="prev()">⬅️ အရင်</button><button onclick="next()">နောက်တစ်ခု ➡️</button></div>
-<div class="card"><h2>✍️ လေ့ကျင့်ခန်း</h2><p id="q" class="my"></p><input id="ans" placeholder="English လို ရိုက်ပါ" autocapitalize="off"><button class="green" onclick="check()">စစ်မယ်</button><button class="gray" onclick="showAns()">အဖြေပြ</button><p id="fb"></p></div>
-<div class="card"><h2>🎤 အသံထွက် လေ့ကျင့်</h2><p class="my">ခလုတ်နှိပ်ပြီး English လို ပြောပါ။ Browser က အသံ ဖမ်းပေးမယ်။</p><button onclick="mic()">🎤 ပြောမယ်</button><p id="micout"></p></div>
-<div class="card"><h2>📖 Dictionary / ဗန်းစကား / အတိုကောက်</h2>
-<input id="dictq" oninput="dict()" placeholder="ရှာပါ — ဥပမာ VIP, NATO, cool, ရေ" autocapitalize="off">
-<button class="green" onclick="window._dictBtn=true;dict()">ရှာမယ်</button><div id="dictr" class="my"></div></div>
-<div class="card"><h2>🤖 AI Guide</h2><p class="my">Gemini API Key ထည့်ရင် AI နဲ့ စကားပြော လေ့ကျင့်လို့ရတယ်။ Key က ဖုန်းထဲမှာပဲ သိမ်းတယ်။</p>
-<input id="key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gemini API Key ဒီမှာ Paste လုပ်ပါ">
-<button onclick="saveKey()">Key သိမ်းမယ်</button><p id="keymsg"></p>
-<input id="chat" placeholder="English လို ပြောပါ / မြန်မာလို မေးပါ">
-<button class="green" onclick="ask()">မေးမယ်</button><p id="reply" class="my"></p></div>
+<!doctype html>
+<html lang="my">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#1d4ed8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <title>English Speaking Guide Pro</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --bg-grad: radial-gradient(circle at top right, #1e3a8a 0%, #0b1220 55%);
+      --card: rgba(255,255,255,0.06);
+      --card-solid: #111c33;
+      --border: rgba(255,255,255,0.12);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-dark: #1d4ed8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --nav-bg: rgba(11,18,32,0.92);
+      --input-bg: rgba(15,23,42,0.85);
+      --shadow: 0 8px 24px rgba(0,0,0,0.32);
+    }
+    body.light {
+      --bg: #f1f5f9;
+      --bg-grad: linear-gradient(180deg, #e0f2fe 0%, #f1f5f9 40%);
+      --card: #ffffff;
+      --card-solid: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --nav-bg: rgba(255,255,255,0.94);
+      --input-bg: #f8fafc;
+      --shadow: 0 6px 20px rgba(15,23,42,0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Myanmar Text', sans-serif;
+      background: var(--bg-grad);
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 86px;
+    }
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 36px; height: 36px; border-radius: 10px; }
+    .brand h1 { font-size: 16px; margin: 0; line-height: 1.2; }
+    .brand p { font-size: 11px; margin: 2px 0 0; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .container { max-width: 680px; margin: 0 auto; padding: 14px 14px 24px; }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .stat-pill .val { font-size: 17px; font-weight: 800; color: var(--primary); }
+    .stat-pill .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    .card h2 { font-size: 17px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+    .sub-text { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 0 0 10px; }
+    .voice-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 99px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+    .lesson-box {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 16px;
+      margin: 10px 0 12px;
+      position: relative;
+    }
+    .en-big { font-size: 22px; font-weight: 800; line-height: 1.35; margin-bottom: 8px; }
+    .mm-meaning { font-size: 16px; line-height: 1.6; margin-bottom: 6px; }
+    .phonetic {
+      display: inline-block;
+      background: rgba(59,130,246,0.16);
+      color: #93c5fd;
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    body.light .phonetic { color: #1d4ed8; background: #dbeafe; }
+    .fav-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: transparent;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    button.btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--primary);
+      flex: 1;
+      min-width: 90px;
+    }
+    button.btn:active { transform: scale(0.97); }
+    button.btn.green { background: #16a34a; }
+    button.btn.amber { background: #d97706; }
+    button.btn.gray { background: #475569; }
+    button.btn.outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    input, select, textarea {
+      width: 100%;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 15px;
+      margin: 6px 0;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    .progress-bar { height: 8px; background: rgba(148,163,184,0.22); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #3b82f6); width: 0%; transition: width 0.3s ease; }
+    .tab-page { display: none; animation: fadeIn 0.2s ease; }
+    .tab-page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .nav-item {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .nav-item .ico { font-size: 19px; line-height: 1; }
+    .nav-item.active { color: var(--primary); font-weight: 700; }
+    .pattern-item, .dict-item, .trick-item {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .pattern-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .pattern-title { font-size: 15px; font-weight: 700; color: var(--primary); }
+    .speak-mini {
+      background: rgba(59,130,246,0.18);
+      border: none;
+      color: var(--text);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin: 6px 0;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .quiz-opt.correct { border-color: #22c55e; background: rgba(34,197,94,0.18); }
+    .quiz-opt.wrong { border-color: #ef4444; background: rgba(239,68,68,0.18); }
+    .status-msg { font-size: 13px; margin-top: 8px; line-height: 1.5; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: rgba(34,197,94,0.18);
+      color: #4ade80;
+    }
+    body.light .badge { color: #15803d; }
+    .hist-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+    /* === UNIQUE NEXT-GEN DICTIONARY UI === */
+    .dict-hero {
+      background: linear-gradient(135deg, rgba(29,78,216,0.22), rgba(14,165,233,0.12));
+      border: 1px solid rgba(56,189,248,0.28);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .dict-hero::after {
+      content: "Eng ↔ မြန်";
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: rgba(14,165,233,0.22);
+      color: #7dd3fc;
+    }
+    body.light .dict-hero::after { color: #0369a1; background: #e0f2fe; }
+    .dict-search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--input-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 4px 10px;
+      margin-top: 10px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .dict-search-wrap:focus-within {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.18);
+    }
+    .dict-search-wrap input {
+      border: none;
+      background: transparent;
+      margin: 0;
+      padding: 10px 4px;
+      font-size: 15px;
+      flex: 1;
+    }
+    .dict-icon-act {
+      background: rgba(59,130,246,0.16);
+      border: none;
+      color: var(--text);
+      border-radius: 11px;
+      width: 36px;
+      height: 36px;
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .dict-icon-act:active { transform: scale(0.93); }
+    .mode-seg {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      background: var(--input-bg);
+      padding: 4px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      margin-top: 10px;
+    }
+    .mode-seg button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 7px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .mode-seg button.active {
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37,99,235,0.35);
+    }
+    .dict-word-card {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-left: 4px solid #38bdf8;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 10px;
+      transition: transform 0.15s;
+    }
+    .dict-word-card.type-v { border-left-color: #22c55e; }
+    .dict-word-card.type-adj { border-left-color: #f59e0b; }
+    .dict-word-card.type-idm { border-left-color: #a855f7; }
+    .dict-word-card.type-abbr { border-left-color: #ef4444; }
+    .pos-pill {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(56,189,248,0.16);
+      color: #7dd3fc;
+      margin-left: 6px;
+    }
+    body.light .pos-pill { color: #0369a1; background: #e0f2fe; }
+    .dict-word-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .mini-act {
+      background: rgba(148,163,184,0.12);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .mini-act.saved {
+      background: rgba(245,158,11,0.18);
+      border-color: #f59e0b;
+      color: #fbbf24;
+    }
+    .wotd-card {
+      background: linear-gradient(135deg, rgba(16,185,129,0.16), rgba(59,130,246,0.14));
+      border: 1px solid rgba(16,185,129,0.32);
+      border-radius: 16px;
+      padding: 13px 14px;
+      margin-bottom: 12px;
+    }
+    .dict-subtab {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .dict-mark {
+      background: rgba(250,204,21,0.28);
+      color: inherit;
+      border-radius: 4px;
+      padding: 0 2px;
+    }
+
+  </style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <img src="./icon.svg" alt="EG">
+    <div>
+      <h1>English Guide Pro</h1>
+      <p id="offlineBadge">Offline Ready • 26,851 words</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="အလင်း/အမှောင်">☀️</button>
+    <button class="icon-btn" onclick="openInstallHint()" title="App တင်နည်း">📲</button>
+  </div>
+</header>
+
+<main class="container">
+  <div class="stats-row">
+    <div class="stat-pill">
+      <div class="val" id="scoreVal">0</div>
+      <div class="lbl">အမှတ်</div>
+    </div>
+    <div class="stat-pill">
+      <div class="val" id="streakVal">1</div>
+      <div class="lbl">နေ့ဆက် (Streak)</div>
+    </div>
+    <div class="stat-pill">
+      <div class="val" id="favCountVal">0</div>
+      <div class="lbl">မှတ်ထားတာ</div>
+    </div>
+  </div>
+
+  <!-- Global Voice Controls -->
+  <div class="voice-bar">
+    <span>🔊 အသံ:</span>
+    <button class="chip active" id="accUS" onclick="setAccent('en-US')">US</button>
+    <button class="chip" id="accGB" onclick="setAccent('en-GB')">UK</button>
+    <span style="margin-left:auto;">အမြန်နှုန်း:</span>
+    <button class="chip" id="spd06" onclick="setSpeed(0.6)">0.6x</button>
+    <button class="chip active" id="spd085" onclick="setSpeed(0.85)">0.85x</button>
+    <button class="chip" id="spd10" onclick="setSpeed(1.0)">1x</button>
+  </div>
+
+  <!-- TAB 1: SPEAKING LESSONS -->
+  <section id="tab-learn" class="tab-page active">
+    <div class="card">
+      <h2>📚 နေ့စဉ် စကားပြော သင်ခန်းစာ</h2>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select id="catSelect" onchange="filterCat()">
+          <option value="all">အကုန် (All)</option>
+          <option value="daily">နေ့စဉ်သုံး (Daily)</option>
+          <option value="work">အလုပ်ခွင် (Work)</option>
+          <option value="travel">ခရီး/ဈေးဝယ် (Travel)</option>
+          <option value="emergency">အရေးပေါ် (Emergency)</option>
+          <option value="fav">⭐ မှတ်ထားတာများ</option>
+        </select>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);">
+        <span id="progText">1 / 30</span>
+        <span id="catTag" class="badge">daily</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+
+      <div class="lesson-box">
+        <button class="fav-btn" id="favBtn" onclick="toggleFav()">☆</button>
+        <div class="en-big" id="lessonEn">Hello, how are you?</div>
+        <div class="mm-meaning" id="lessonMm">မင်္ဂလာပါ၊ နေကောင်းလား</div>
+        <div class="phonetic" id="lessonPh">အသံထွက်: ဟယ်လို၊ ဟောင် အာ ယူ</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn" onclick="speakCurrent()">🔊 နားထောင်</button>
+        <button class="btn amber" onclick="speakSlow()">🐢 ဖြည်းဖြည်း</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn gray" onclick="prevLesson()">⬅️ အရင်</button>
+        <button class="btn green" onclick="nextLesson()">နောက်တစ်ခု ➡️</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🎤 အသံထွက် စစ်ဆေးမယ် (Mic Practice)</h2>
+      <p class="sub-text">ခလုတ်နှိပ်ပြီး အပေါ်က English စာကြောင်းကို ပီပီပြင်ပြင် ပြောကြည့်ပါ။ ရာခိုင်နှုန်း (%) နဲ့ စစ်ပေးပါမယ်။</p>
+      <button class="btn" onclick="startMic()" style="width:100%;">🎤 ပြောမယ် (Tap to Speak)</button>
+      <div class="status-msg" id="micOut"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: ZERO TO HERO BEGINNER SYSTEM -->
+  <section id="tab-easy" class="tab-page">
+    <div class="card">
+      <h2>🚀 လွယ်လွယ်မှတ်မယ် (Pattern စနစ်)</h2>
+      <p class="sub-text">စာကြောင်းတွေ အကုန်ကျက်စရာမလိုပါဘူး။ ဒီပုံစံလေးတွေကို မှတ်ထားရုံနဲ့ အခြေအနေတိုင်း ပြောလို့ရပါတယ်။</p>
+      <div id="patternList"></div>
+    </div>
+
+    <div class="card">
+      <h2>🎯 အသံထွက် ပီပြင်စေမည့် လျှို့ဝှက်ချက်</h2>
+      <p class="sub-text">မြန်မာလူမျိုးတွေ အမှားများတဲ့ အသံထွက်တွေကို တစ်ခါတည်း မှန်အောင် ပြင်ကြည့်ပါ။</p>
+      <div id="trickList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: QUIZ & FLASHCARD -->
+  <section id="tab-quiz" class="tab-page">
+    <div class="card">
+      <h2>🧠 လေ့ကျင့်ခန်း (Quiz Mode)</h2>
+      <p class="sub-text">ရွေးချယ်စရာ (လွယ်) သို့မဟုတ် ရိုက်ထည့်နည်း (အဆင့်မြင့်) နဲ့ ကိုယ့်ကိုယ်ကို စစ်ဆေးပါ။</p>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button class="chip active" id="modeMCQ" onclick="setQuizMode('mcq')">ရွေးချယ်စရာ (လွယ်)</button>
+        <button class="chip" id="modeType" onclick="setQuizMode('type')">ရိုက်ထည့်မယ်</button>
+      </div>
+      <div class="lesson-box">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">ဒီမြန်မာစကားကို English လို ဘယ်လိုပြောမလဲ?</div>
+        <div class="mm-meaning" id="quizQuestion" style="font-weight:700;font-size:18px;"></div>
+      </div>
+
+      <div id="mcqArea"></div>
+      <div id="typeArea" style="display:none;">
+        <input id="quizInput" placeholder="English လို ရိုက်ထည့်ပါ..." autocapitalize="off">
+        <div class="btn-row">
+          <button class="btn green" onclick="checkTypeQuiz()">စစ်မယ်</button>
+          <button class="btn gray" onclick="revealQuizAns()">အဖြေပြ</button>
+        </div>
+      </div>
+      <div class="status-msg" id="quizFeedback"></div>
+      <button class="btn outline" onclick="nextQuiz()" style="width:100%;margin-top:10px;">နောက်မေးခွန်း ➡️</button>
+    </div>
+  </section>
+
+  <!-- TAB 4: OFFLINE DICTIONARY (NEXT-GEN ENG ↔ MM) -->
+  <section id="tab-dict" class="tab-page">
+    <div class="card">
+      <div class="dict-hero">
+        <h2 style="margin:0 0 4px;">📖 Smart Dictionary Pro</h2>
+        <p class="sub-text" style="margin:0;font-size:12.5px;">English ↔ မြန်မာ နှစ်မျိုးစလုံး၊ စကားစု၊ ဗန်းစကား၊ အတိုကောက်များကို Offline ရှာဖွေနိုင်ပါတယ်။</p>
+
+        <div class="dict-search-wrap">
+          <span>🔍</span>
+          <input id="dictQuery" oninput="debouncedDict()" placeholder="ရှာပါ: hello, take off, ရေ, အလုပ်, VIP..." autocapitalize="off" autocomplete="off">
+          <button class="dict-icon-act" onclick="startDictVoice()" title="အသံနဲ့ရှာမယ်">🎤</button>
+          <button class="dict-icon-act" onclick="clearDict()" title="ရှင်းမယ်">✕</button>
+        </div>
+
+        <div class="mode-seg" id="dictModeSeg">
+          <button class="active" onclick="setDictMode('auto', this)">အားလုံး</button>
+          <button onclick="setDictMode('en', this)">Eng → Mm</button>
+          <button onclick="setDictMode('mm', this)">Mm → Eng</button>
+          <button onclick="setDictMode('phrase', this)">စကားစု</button>
+        </div>
+      </div>
+
+      <div class="dict-subtab">
+        <button class="chip active" id="dViewSearch" onclick="setDictView('search')">🔎 ရှာဖွေမှု</button>
+        <button class="chip" id="dViewSaved" onclick="setDictView('saved')">⭐ မှတ်ထားတာ (<span id="savedWordsCount">0</span>)</button>
+        <button class="chip" onclick="randomDictWord()">🎲 ကျပန်း</button>
+      </div>
+
+      <div id="wotdBox" class="wotd-card"></div>
+      <div class="hist-chips" id="dictHistory"></div>
+      <div id="dictStatus" class="status-msg" style="color:var(--muted);margin-bottom:8px;"></div>
+      <div id="dictResults"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: AI TUTOR -->
+  <section id="tab-ai" class="tab-page">
+    <div class="card">
+      <h2>🤖 AI English ဆရာ (Gemini)</h2>
+      <p class="sub-text">Gemini API Key ထည့်ထားရင် ၂၄ နာရီ စကားပြောလေ့ကျင့်လို့ရပါတယ်။ Key ကို မိမိဖုန်းထဲ (`localStorage`) မှာပဲ သိမ်းထားပါတယ်။</p>
+      <input id="apiKeyInput" type="password" autocomplete="off" placeholder="Gemini API Key ဒီမှာ Paste လုပ်ပါ">
+      <div class="btn-row">
+        <button class="btn" onclick="saveApiKey()">Key သိမ်းမယ်</button>
+        <button class="btn gray" onclick="clearApiKey()">Key ဖျက်မယ်</button>
+      </div>
+      <div class="status-msg" id="keyStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2>💬 AI နဲ့ စကားပြောမယ်</h2>
+      <textarea id="aiPrompt" rows="3" placeholder="ဥပမာ: 'I go to market yesterday' မှန်လား? ဒါမှမဟုတ် English လို မိတ်ဆက်နည်း သင်ပေးပါ"></textarea>
+      <button class="btn green" onclick="askAI()" style="width:100%;">မေးမယ်</button>
+      <div class="lesson-box" id="aiReplyBox" style="display:none;margin-top:12px;">
+        <div id="aiReplyText" style="white-space:pre-wrap;line-height:1.65;font-size:14px;"></div>
+        <button class="speak-mini" style="margin-top:10px;" onclick="speakAI()">🔊 AI အဖြေနားထောင်</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="switchTab('learn', this)"><span class="ico">📚</span><span>သင်ခန်းစာ</span></button>
+  <button class="nav-item" onclick="switchTab('easy', this)"><span class="ico">🚀</span><span>အခြေခံ</span></button>
+  <button class="nav-item" onclick="switchTab('quiz', this)"><span class="ico">🧠</span><span>Quiz</span></button>
+  <button class="nav-item" onclick="switchTab('dict', this)"><span class="ico">📖</span><span>အဘိဓာန်</span></button>
+  <button class="nav-item" onclick="switchTab('ai', this)"><span class="ico">🤖</span><span>AI ဆရာ</span></button>
+</nav>
+
 <script>
-const L=[
-["Hello, how are you?","မင်္ဂလာပါ၊ နေကောင်းလား","ဟယ်လို၊ ဟောင် အာ ယူ","daily"],
-["I am fine, thank you.","ကျွန်တော် နေကောင်းပါတယ်၊ ကျေးဇူးတင်ပါတယ်","အိုင် အမ် ဖိုင်း၊ သဲန့်ခ် ယူ","daily"],
-["What is your name?","မင်းနာမည် ဘာလဲ","ဝပ် အစ် ယွာ နိမ်း","daily"],
-["My name is Soe Yar Zar.","ကျွန်တော့်နာမည် စိုးရာဇာပါ","မိုင် နိမ်း အစ် စိုးရာဇာ","daily"],
-["Where are you from?","ဘယ်ကလာတာလဲ","ဝဲ အာ ယူ ဖရမ်","travel"],
-["I am from Myeik.","ကျွန်တော် မြိတ်ကပါ","အိုင် အမ် ဖရမ် မြိတ်","travel"],
-["How much is this?","ဒါ ဘယ်လောက်လဲ","ဟောင် မချ် အစ် ဒစ်","travel"],
-["Please wait a moment.","ခဏ စောင့်ပါ","ပလိစ် ဝိတ် အ မိုးမန့်","work"],
-["I am a security guard.","ကျွန်တော် လုံခြုံရေး အလုပ်လုပ်ပါတယ်","အိုင် အမ် အ စီကျူရတီ ဂတ်","work"],
-["Please show your ID card.","ID ကတ် ပြပါ","ပလိစ် ရှိုး ယွာ အိုင်ဒီ ကာဒ်","work"],
-["Sign here, please.","ဒီမှာ လက်မှတ်ထိုးပါ","ဆိုင် ဟီယာ၊ ပလိစ်","work"],
-["Thank you very much.","ကျေးဇူး အများကြီး တင်ပါတယ်","သဲန့်ခ် ယူ ဗဲရီ မချ်","daily"],
-["See you tomorrow.","မနက်ဖြန် တွေ့မယ်","စီး ယူ တူမော်ရိုး","daily"],
-["I don't understand.","ကျွန်တော် နားမလည်ဘူး","အိုင် ဒုန့် အန်ဒါစတန်း","daily"],
-["Please speak slowly.","ဖြည်းဖြည်း ပြောပါ","ပလိစ် စပီ့ခ် စလိုးလီ","daily"],
-["Can you help me?","ကူညီနိုင်မလား","ကဲန် ယူ ဟဲလ်ပ် မီ","travel"],
-["Good morning.","မနက်ခင်း မင်္ဂလာပါ","ဂွတ် မော်နင်း","daily"],
-["Good night.","ည မင်္ဂလာပါ","ဂွတ် နိုက်","daily"],
-["Be careful.","သတိထားပါ","ဘီ ကဲဖူး","work"],
-["No problem.","ပြဿနာ မရှိဘူး","နိုး ပရောဘလမ်","daily"]
+// ==================== DATA ====================
+const LESSONS = [
+  ["Hello, how are you?","မင်္ဂလာပါ၊ နေကောင်းလား","ဟယ်လို၊ ဟောင် အာ ယူ","daily"],
+  ["I am fine, thank you.","ကျွန်တော် နေကောင်းပါတယ်၊ ကျေးဇူးတင်ပါတယ်","အိုင် အမ် ဖိုင်း၊ သဲန့်ခ် ယူ","daily"],
+  ["What is your name?","မင်းနာမည် ဘာလဲ","ဝပ် အစ် ယွာ နိမ်း","daily"],
+  ["My name is Soe Yar Zar.","ကျွန်တော့်နာမည် စိုးရာဇာပါ","မိုင် နိမ်း အစ် စိုးရာဇာ","daily"],
+  ["Nice to meet you.","တွေ့ရတာ ဝမ်းသာပါတယ်","နိုက်စ် တူ မိ(တ်) ယူ","daily"],
+  ["Thank you very much.","ကျေးဇူး အများကြီး တင်ပါတယ်","သဲန့်ခ် ယူ ဗဲရီ မချ်","daily"],
+  ["You are welcome.","ရပါတယ် (ကျေးဇူးမတင်ပါနဲ့)","ယူ အာ ဝဲလ်ကမ်း","daily"],
+  ["See you tomorrow.","မနက်ဖြန် တွေ့မယ်","စီး ယူ တူမော်ရိုး","daily"],
+  ["I don't understand.","ကျွန်တော် နားမလည်ဘူး","အိုင် ဒုန့် အန်ဒါစတန်း","daily"],
+  ["Please speak slowly.","ဖြည်းဖြည်း ပြောပါ","ပလိစ် စပီ့ခ် စလိုးလီ","daily"],
+  ["Could you repeat that?","ပြန်ပြောပေးလို့ ရမလား","ခွတ်ဒ် ယူ ရီပိ(တ်) သက်","daily"],
+  ["Good morning.","မနက်ခင်း မင်္ဂလာပါ","ဂွတ် မော်နင်း","daily"],
+  ["Good night.","ည မင်္ဂလာပါ","ဂွတ် နိုက်","daily"],
+  ["No problem.","ပြဿနာ မရှိဘူး","နိုး ပရောဘလမ်","daily"],
+  ["Please wait a moment.","ခဏ စောင့်ပါ","ပလိစ် ဝိတ် အ မိုးမန့်","work"],
+  ["I am a security guard.","ကျွန်တော် လုံခြုံရေး အလုပ်လုပ်ပါတယ်","အိုင် အမ် အ စီကျူရတီ ဂတ်","work"],
+  ["Please show your ID card.","ID ကတ် ပြပါ","ပလိစ် ရှိုး ယွာ အိုင်ဒီ ကာဒ်","work"],
+  ["Sign here, please.","ဒီမှာ လက်မှတ်ထိုးပါ","ဆိုင် ဟီယာ၊ ပလိစ်","work"],
+  ["Be careful.","သတိထားပါ","ဘီ ကဲဖူး","work"],
+  ["What time do you finish?","ဘယ်အချိန် ပြီးမလဲ","ဝပ် တိုင်း ဒူ ယူ ဖီနစ်ရှ်","work"],
+  ["I am on duty now.","ကျွန်တော် အခု တာဝန်ကျနေပါတယ်","အိုင် အမ် အွန် ဒျူတီ နောင်း","work"],
+  ["Everything is okay.","အားလုံး အဆင်ပြေပါတယ်","အဲဗရီးသင်း အစ် အိုကေ","work"],
+  ["Where are you from?","ဘယ်ကလာတာလဲ","ဝဲ အာ ယူ ဖရမ်","travel"],
+  ["How much is this?","ဒါ ဘယ်လောက်လဲ","ဟောင် မချ် အစ် ဒစ်","travel"],
+  ["Can you help me?","ကူညီနိုင်မလား","ကဲန် ယူ ဟဲလ်ပ် မီ","travel"],
+  ["Where is the restroom?","သန့်စင်ခန်း ဘယ်မှာလဲ","ဝဲ အစ် သ ရက်စ်ရူးမ်","travel"],
+  ["Turn left / Turn right.","ဘယ်ကွေ့ပါ / ညာကွေ့ပါ","တန်း လက်ဖ် / တန်း ရိုက်","travel"],
+  ["Call the police, please!","ရဲကို ခေါ်ပေးပါ!","ကောလ် သ ပလိစ်၊ ပလိစ်","emergency"],
+  ["I need a doctor.","ကျွန်တော် ဆရာဝန် လိုအပ်တယ်","အိုင် နိဒ် အ ဒေါက်တာ","emergency"],
+  ["Help! It is an emergency.","ကူညီပါ! အရေးပေါ်ပါ","ဟဲလ်ပ်! အစ် အစ် အန် အီမာဂျင်စီ","emergency"]
 ];
 
-let BIG=null;
-fetch('./dict.json').then(r=>r.json()).then(d=>{BIG=d;document.getElementById('dictr').textContent='Dictionary အဆင်သင့် — စာလုံး '+Object.keys(d).length+' လုံး Offline ရပြီ';}).catch(()=>{});
-let list=L,i=0,score=+localStorage.getItem('eg_score')||0;
-function show(){let x=list[i];document.getElementById('lesson').innerHTML='<div class="en">'+x[0]+'</div><div class="my">'+x[1]+'</div><div class="my">အသံထွက်: '+x[2]+'</div>';document.getElementById('q').textContent='"'+x[1]+'" ကို English လို ရေးပါ';document.getElementById('prog').textContent=(i+1)+' / '+list.length;document.getElementById('fill').style.width=((i+1)/list.length*100)+'%';document.getElementById('score').textContent='အမှတ် '+score;}
-function filterCat(){let c=document.getElementById('cat').value;list=c==='all'?L:L.filter(x=>x[3]===c);i=0;show();}
-function next(){i=(i+1)%list.length;show();document.getElementById('fb').textContent='';document.getElementById('ans').value='';}
-function prev(){i=(i-1+list.length)%list.length;show();}
-function speak(){let u=new SpeechSynthesisUtterance(list[i][0]);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u);}
-function check(){let norm=x=>x.trim().toLowerCase().replace(/[.,?!']/g,' ').replace(/\s+/g,' ');let a=norm(document.getElementById('ans').value);let b=norm(list[i][0]);if(a===b){score+=10;localStorage.setItem('eg_score',score);document.getElementById('fb').textContent='✅ မှန်တယ်! +10 အမှတ်။ တော်တယ် ကိုကြီးစိုး';}else{document.getElementById('fb').textContent='❌ မှားတယ်။ အမှန်က: '+list[i][0];}show();}
-function showAns(){document.getElementById('fb').textContent='အဖြေ: '+list[i][0];}
-function mic(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;let o=document.getElementById('micout');if(!SR){o.textContent='ဒီ Browser မှာ အသံဖမ်း မရဘူး။ Chrome သုံးကြည့်ပါ။';return}let r=new SR();r.lang='en-US';r.onresult=e=>{o.textContent='ကြားတာ: '+e.results[0][0].transcript+' | အမှန်: '+list[i][0];};r.onerror=()=>o.textContent='အသံ မကြားဘူး၊ ထပ်ပြောကြည့်ပါ';r.start();o.textContent='နားထောင်နေတယ်... ပြောပါ';}
-function saveKey(){let k=document.getElementById('key').value.trim();if(!k){document.getElementById('keymsg').textContent='Key အရင် Paste လုပ်ပါ';return}localStorage.setItem('eg_key',k);document.getElementById('key').value='';document.getElementById('key').style.display='none';document.getElementById('keymsg').textContent='✅ Key သိမ်းပြီးပြီ၊ နောက်တခါ ထည့်စရာ မလိုဘူး';}
-async function ask(){let k=document.getElementById('key').value.trim()||localStorage.getItem('eg_key')||'';if(k)localStorage.setItem('eg_key',k);let m=document.getElementById('chat').value.trim();let r=document.getElementById('reply');if(!k){r.textContent='အရင် Gemini API Key ထည့်ပါ';return}r.textContent='စဉ်းစားနေတယ်...';try{let models=['gemini-3.5-flash-lite','gemini-2.5-flash-lite','gemini-2.5-flash'];let res=null;for(let md of models){res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+md+':generateContent?key='+k,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'You are a friendly English speaking teacher for a Myanmar man. Reply in simple English, then Burmese explanation. Correct his mistakes gently. Keep short. He says: '+m}]}]})});if(res.ok)break;}let d=await res.json();r.textContent=d.candidates?.[0]?.content?.parts?.[0]?.text||'အဖြေ မရဘူး၊ Key စစ်ပါ';}catch(e){r.textContent='အင်တာနက် စစ်ပါ';}}
+const PATTERNS = [
+  { p: "I want to + [လုပ်ချင်တာ]", ex: "I want to drink water.", mm: "ကျွန်တော် ရေသောက်ချင်တယ်။", ph: "အိုင် ဝေါန့် တူ ဒရင့်ခ် ဝေါတား" },
+  { p: "Can I have + [လိုချင်တာ]?", ex: "Can I have the bill?", mm: "ဘေလ် ရှင်းလို့ရမလား။", ph: "ကဲန် အိုင် ဟဲဖ် သ ဘေးလ်" },
+  { p: "Where is + [နေရာ/ပစ္စည်း]?", ex: "Where is the bus stop?", mm: "ဘတ်စ်ကားမှတ်တိုင် ဘယ်မှာလဲ။", ph: "ဝဲ အစ် သ ဘတ်စ် စတော့ပ်" },
+  { p: "I don't know + [အကြောင်းအရာ]", ex: "I don't know his name.", mm: "သူ့နာမည် ကျွန်တော် မသိဘူး။", ph: "အိုင် ဒုန့် နိုး ဟစ် နိမ်း" },
+  { p: "How do I get to + [နေရာ]?", ex: "How do I get to the market?", mm: "ဈေးကို ဘယ်လိုသွားရမလဲ။", ph: "ဟောင် ဒူ အိုင် ဂက် တူ သ မာကက်" },
+  { p: "Thank you for + [ကျေးဇူးတင်စရာ]", ex: "Thank you for your help.", mm: "ကူညီပေးတာ ကျေးဇူးတင်ပါတယ်။", ph: "သဲန့်ခ် ယူ ဖော ယွာ ဟဲလ်ပ်" }
+];
 
-const DICT={"unicef":"UNICEF = United Nations Children's Fund — ကုလသမဂ္ဂ ကလေးများရန်ပုံငွေအဖွဲ့","unesco":"UNESCO = United Nations Educational, Scientific and Cultural Organization — ကုလသမဂ္ဂ ပညာ၊ သိပ္ပံ၊ ယဉ်ကျေးမှု အဖွဲ့","fao":"FAO = Food and Agriculture Organization — စားနပ်ရိက္ခာနှင့် စိုက်ပျိုးရေးအဖွဲ့","ilo":"ILO = International Labour Organization — အပြည်ပြည်ဆိုင်ရာ အလုပ်သမားအဖွဲ့","imf":"IMF = International Monetary Fund — အပြည်ပြည်ဆိုင်ရာ ငွေကြေးရန်ပုံငွေ","wto":"WTO = World Trade Organization — ကမ္ဘာ့ကုန်သွယ်ရေးအဖွဲ့","fifa":"FIFA = Fédération Internationale de Football Association — ကမ္ဘာ့ဘောလုံးအဖွဲ့ချုပ်","nasa":"NASA = National Aeronautics and Space Administration — အမေရိကန် အာကာသအဖွဲ့","fbi":"FBI = Federal Bureau of Investigation — အမေရိကန် စုံစမ်းစစ်ဆေးရေးဗျူရို","cia":"CIA = Central Intelligence Agency — အမေရိကန် ထောက်လှမ်းရေးအဖွဲ့","bbc":"BBC = British Broadcasting Corporation — ဗြိတိန် အသံလွှင့်ဌာန","cnn":"CNN = Cable News Network — သတင်းဌာန","gps":"GPS = Global Positioning System — တည်နေရာပြစနစ်","usb":"USB = Universal Serial Bus — ယူအက်စ်ဘီ","pdf":"PDF = Portable Document Format — ပီဒီအက်ဖ် ဖိုင်","sms":"SMS = Short Message Service — စာတိုပို့စနစ်","sim":"SIM = Subscriber Identity Module — ဆင်းကတ်","ngo":"NGO = Non-Governmental Organization — အစိုးရမဟုတ်သော အဖွဲ့","nrc":"NRC = National Registration Card — မှတ်ပုံတင်","mpt":"MPT = Myanmar Posts and Telecommunications — မြန်မာ့ဆက်သွယ်ရေး",
-"vip":"VIP = Very Important Person — အရေးကြီးပုဂ္ဂိုလ်",
-"nato":"NATO = North Atlantic Treaty Organization — မြောက်အတ္တလန်တစ် စာချုပ်အဖွဲ့",
-"who":"WHO = World Health Organization — ကမ္ဘာ့ကျန်းမာရေးအဖွဲ့",
-"un":"UN = United Nations — ကုလသမဂ္ဂ",
-"usa":"USA = United States of America — အမေရိကန်ပြည်ထောင်စု",
-"uk":"UK = United Kingdom — ယူနိုက်တက်ကင်းဒမ်း",
-"asean":"ASEAN = Association of Southeast Asian Nations — အာဆီယံ",
-"atm":"ATM = Automated Teller Machine — ငွေထုတ်စက်",
-"id":"ID = Identification — မှတ်ပုံတင်/ကတ်",
-"cv":"CV = Curriculum Vitae — ကိုယ်ရေးရာဇဝင်",
-"hr":"HR = Human Resources — လူ့စွမ်းအားအရင်းအမြစ်",
-"ceo":"CEO = Chief Executive Officer — အမှုဆောင်ချုပ်",
-"wifi":"WiFi = Wireless Fidelity — ကြိုးမဲ့အင်တာနက်",
-"ok":"OK = Okay — ကောင်းပြီ/ဟုတ်ကဲ့",
-"cool":"cool (ဗန်းစကား) — မိုက်တယ်၊ အဆင်ပြေတယ်",
-"awesome":"awesome (ဗန်းစကား) — အရမ်းမိုက်တယ်",
-"chill":"chill (ဗန်းစကား) — အေးဆေးနေ၊ အနားယူ",
-"bro":"bro (ဗန်းစကား) — သူငယ်ချင်း/ညီအစ်ကို",
-"lol":"LOL = Laughing Out Loud — ရယ်နေတယ် (chat ဗန်းစကား)",
-"omg":"OMG = Oh My God — ဘုရားရေ (အံ့ဩ)",
-"btw":"BTW = By The Way — စကားမစပ်",
-"asap":"ASAP = As Soon As Possible — အမြန်ဆုံး",
-"water":"water — ရေ","food":"food — အစားအစာ","house":"house — အိမ်","car":"car — ကား","money":"money — ပိုက်ဆံ","work":"work — အလုပ်","friend":"friend — သူငယ်ချင်း","love":"love — ချစ်တယ်","happy":"happy — ပျော်တယ်","tired":"tired — ပင်ပန်းတယ်",
-"ရေ":"ရေ = water","အလုပ်":"အလုပ် = work / job","အိမ်":"အိမ် = house / home","ပိုက်ဆံ":"ပိုက်ဆံ = money","သူငယ်ချင်း":"သူငယ်ချင်း = friend"
+const TRICKS = [
+  { t: "TH သံ (Think / Thank)", d: "လျှာဖျားကို အပေါ်သွားနဲ့ အောက်သွားကြား အသာညှပ်ပြီး လေမှုတ်ထုတ်ပါ။ 'တ/သ' မဟုတ်ဘဲ 'သ' ပျော့ပျော့လေး ထွက်ပါတယ်။", ex: "Thank you, Think" },
+  { t: "R နဲ့ L ကွာခြားချက်", d: "R (Right) ဆိုရင် လျှာကို အပေါ်အာခေါင်မထိဘဲ လိပ်ထားပါ။ L (Light) ဆိုရင် လျှာဖျားကို အပေါ်သွားရင်းမှာ ထိပြီးထွက်ပါ။", ex: "Right vs Light" },
+  { t: "V နဲ့ W ကွာခြားချက်", d: "V (Very) ဆိုရင် အပေါ်သွားနဲ့ အောက်နှုတ်ခမ်း အသာဖိပြီး တုန်ခါအောင်ထွက်ပါ။ W (Water) ဆိုရင် နှုတ်ခမ်းကို ဝိုင်းပြီးထွက်ပါ။", ex: "Very vs Water" },
+  { t: "စကားလုံးအဆုံးသတ် အသံ", d: "English စကားမှာ အဆုံးသတ် S, T, K, P အသံတွေကို မြန်မာလို အကုန်ဖြတ်မချဘဲ လေသံတိုးတိုးလေး ထွက်ပေးမှ ပီပြင်ပါတယ်။", ex: "Stop, Work, Books" }
+];
+
+const BUILTIN_DICT = {
+  "vip":"VIP = Very Important Person — အရေးကြီးပုဂ္ဂိုလ်",
+  "nato":"NATO = North Atlantic Treaty Organization — မြောက်အတ္တလန်တစ် စာချုပ်အဖွဲ့",
+  "who":"WHO = World Health Organization — ကမ္ဘာ့ကျန်းမာရေးအဖွဲ့",
+  "un":"UN = United Nations — ကုလသမဂ္ဂ",
+  "asean":"ASEAN = Association of Southeast Asian Nations — အာဆီယံ",
+  "atm":"ATM = Automated Teller Machine — ငွေထုတ်စက်",
+  "id":"ID = Identification — မှတ်ပုံတင်/ကတ်",
+  "cv":"CV = Curriculum Vitae — ကိုယ်ရေးရာဇဝင်",
+  "hr":"HR = Human Resources — လူ့စွမ်းအားအရင်းအမြစ်",
+  "ceo":"CEO = Chief Executive Officer — အမှုဆောင်ချုပ်",
+  "nrc":"NRC = National Registration Card — နိုင်ငံသားမှတ်ပုံတင်",
+  "ngo":"NGO = Non-Governmental Organization — အစိုးရမဟုတ်သော အဖွဲ့",
+  "gps":"GPS = Global Positioning System — တည်နေရာပြစနစ်",
+  "wifi":"WiFi = Wireless Fidelity — ကြိုးမဲ့အင်တာနက်",
+  "cool":"cool (ဗန်းစကား) — မိုက်တယ်၊ အဆင်ပြေတယ်",
+  "awesome":"awesome (ဗန်းစကား) — အရမ်းမိုက်တယ်",
+  "chill":"chill (ဗန်းစကား) — အေးဆေးနေ၊ အနားယူ",
+  "bro":"bro (ဗန်းစကား) — သူငယ်ချင်း/ညီအစ်ကို",
+  "lol":"LOL = Laughing Out Loud — ရယ်နေတယ်",
+  "omg":"OMG = Oh My God — ဘုရားရေ (အံ့ဩ)",
+  "btw":"BTW = By The Way — စကားမစပ်",
+  "asap":"ASAP = As Soon As Possible — အမြန်ဆုံး",
+  "ရေ":"water — ရေ",
+  "အလုပ်":"work / job — အလုပ်",
+  "အိမ်":"house / home — အိမ်",
+  "ပိုက်ဆံ":"money — ပိုက်ဆံ",
+  "သူငယ်ချင်း":"friend — သူငယ်ချင်း",
+  "ထမင်း":"rice / meal — ထမင်း"
 };
-const WORDS={"rent":"(n/v) အိမ်ငှား၊ ငှားသည်","rental":"(n) ငှားရမ်းခ","landlord":"(n) အိမ်ရှင်","tenant":"(n) အိမ်ငှား (ငှားနေသူ)","room":"(n) အခန်း","kitchen":"(n) မီးဖိုချောင်","bathroom":"(n) ရေချိုးခန်း","bed":"(n) ကုတင်","table":"(n) စားပွဲ","chair":"(n) ကုလားထိုင်","door":"(n) တံခါး","window":"(n) ပြတင်းပေါက်","spider":"(n) ပင့်ကူ","ant":"(n) ပုရွက်ဆိတ်","butterfly":"(n) လိပ်ပြာ","snake":"(n) မြွေ","elephant":"(n) ဆင်","tiger":"(n) ကျား","lion":"(n) ခြင်္သေ့","monkey":"(n) မျောက်","pig":"(n) ဝက်","cow":"(n) နွား","horse":"(n) မြင်း","goat":"(n) ဆိတ်","duck":"(n) ဘဲ","apple":"(n) ပန်းသီး","banana":"(n) ငှက်ပျောသီး","orange":"(n) လိမ္မော်သီး","mango":"(n) သရက်သီး","grape":"(n) စပျစ်သီး","lemon":"(n) သံပရာသီး","pineapple":"(n) နာနတ်သီး","watermelon":"(n) ဖရဲသီး","vegetable":"(n) ဟင်းသီးဟင်းရွက်","potato":"(n) အာလူး","tomato":"(n) ခရမ်းချဉ်သီး","onion":"(n) ကြက်သွန်","chicken":"(n) ကြက်","egg":"(n) ဥ","milk":"(n) နို့","coffee":"(n) ကော်ဖီ","tea":"(n) လက်ဖက်ရည်","sugar":"(n) သကြား","salt":"(n) ဆား","admiration": "(n) လေးစားမှု၊ နှစ်ထောင်းအားရခြင်း", "aeration": "(n) လေသွင်းခြင်း", "aerodynamic": "(adj) လေခွင်းအား", "air": "(n) လေ", "wind": "(n) လေတိုက်ခြင်း", "water": "(n) ရေ", "fire": "(n) မီး", "earth": "(n) မြေကြီး", "sky": "(n) ကောင်းကင်", "sun": "(n) နေ", "moon": "(n) လ", "star": "(n) ကြယ်", "rain": "(n) မိုး", "sea": "(n) ပင်လယ်", "river": "(n) မြစ်", "mountain": "(n) တောင်", "tree": "(n) သစ်ပင်", "flower": "(n) ပန်း", "dog": "(n) ခွေး", "cat": "(n) ကြောင်", "bird": "(n) ငှက်", "fish": "(n) ငါး", "house": "(n) အိမ်", "car": "(n) ကား", "road": "(n) လမ်း", "school": "(n) ကျောင်း", "teacher": "(n) ဆရာ", "student": "(n) ကျောင်းသား", "book": "(n) စာအုပ်", "food": "(n) အစားအစာ", "rice": "(n) ထမင်း", "money": "(n) ပိုက်ဆံ", "work": "(n/v) အလုပ်၊ လုပ်သည်", "job": "(n) အလုပ်", "friend": "(n) သူငယ်ချင်း", "family": "(n) မိသားစု", "love": "(n/v) ချစ်ခြင်း၊ ချစ်သည်", "happy": "(adj) ပျော်ရွှင်သော", "sad": "(adj) ဝမ်းနည်းသော", "good": "(adj) ကောင်းသော", "bad": "(adj) ဆိုးသော", "big": "(adj) ကြီးသော", "small": "(adj) သေးသော", "fast": "(adj) မြန်သော", "slow": "(adj) နှေးသော", "hot": "(adj) ပူသော", "cold": "(adj) အေးသော", "go": "(v) သွားသည်", "come": "(v) လာသည်", "eat": "(v) စားသည်", "drink": "(v) သောက်သည်", "sleep": "(v) အိပ်သည်", "speak": "(v) ပြောသည်", "listen": "(v) နားထောင်သည်", "read": "(v) ဖတ်သည်", "write": "(v) ရေးသည်", "learn": "(v) သင်ယူသည်", "security": "(n) လုံခြုံရေး", "guard": "(n) အစောင့်", "gate": "(n) ဂိတ်၊ တံခါး", "visitor": "(n) ဧည့်သည်", "name": "(n) နာမည်", "time": "(n) အချိန်", "day": "(n) နေ့", "night": "(n) ည", "morning": "(n) မနက်", "evening": "(n) ညနေ", "today": "(adv) ဒီနေ့", "tomorrow": "(adv) မနက်ဖြန်", "yesterday": "(adv) မနေ့က", "please": "ကျေးဇူးပြုပြီး", "thank": "(v) ကျေးဇူးတင်သည်", "sorry": "တောင်းပန်ပါတယ်", "help": "(v/n) ကူညီသည်၊ အကူအညီ", "danger": "(n) အန္တရာယ်", "safe": "(adj) လုံခြုံသော", "stop": "(v) ရပ်သည်", "wait": "(v) စောင့်သည်", "open": "(v) ဖွင့်သည်", "close": "(v) ပိတ်သည်", "enter": "(v) ဝင်သည်", "exit": "(v/n) ထွက်သည်၊ ထွက်ပေါက်", "sign": "(v/n) လက်မှတ်ထိုးသည်၊ ဆိုင်းဘုတ်", "card": "(n) ကတ်", "phone": "(n) ဖုန်း", "computer": "(n) ကွန်ပျူတာ", "internet": "(n) အင်တာနက်", "language": "(n) ဘာသာ", "english": "(n) အင်္ဂလိပ်", "myanmar": "(n) မြန်မာ", "people": "(n) လူများ", "man": "(n) ယောကျ်ား", "woman": "(n) မိန်းမ", "child": "(n) ကလေး", "village": "(n) ရွာ", "city": "(n) မြို့", "market": "(n) ဈေး", "shop": "(n) ဆိုင်", "hospital": "(n) ဆေးရုံ", "doctor": "(n) ဆရာဝန်", "police": "(n) ရဲ", "boat": "(n) လှေ", "ship": "(n) သင်္ဘော", "fisherman": "(n) တံငါသည်", "shrimp": "(n) ပုဇွန်", "pond": "(n) ကန်", "farm": "(n) လယ်ယာ၊ မွေးမြူရေးခြံ"};
-function dict(){let q=document.getElementById('dictq').value.trim().toLowerCase();let r=document.getElementById('dictr');if(!q){r.textContent='စာလုံး ရိုက်ပါ';return}let out=[];Object.keys(DICT).forEach(k=>{if(k.includes(q)||DICT[k].toLowerCase().includes(q))out.push('<b>'+k.toUpperCase()+'</b><br>'+DICT[k])});Object.keys(WORDS).forEach(k=>{if(k.includes(q)||WORDS[k].includes(q))out.push('<b>'+k+'</b> 🔊<br>'+WORDS[k])});if(BIG){let n=0;for(let k in BIG){if(n>=30)break;if(k.toLowerCase().includes(q)||(BIG[k].mm&&BIG[k].mm.includes(q))){out.push('<b>'+k+'</b> ('+BIG[k].type+')<br>'+BIG[k].mm);n++;}}}r.innerHTML=out.length?out.slice(0,30).join('<hr>')+'<br>Found '+out.length+' words':'မတွေ့ဘူး၊ ရှာမယ် နှိပ်ရင် AI ရှာပေးမယ်';if(!out.length && window._dictBtn)aiDict(q);window._dictBtn=false;}
 
-async function aiDict(q){let k=localStorage.getItem('eg_key')||'';let r=document.getElementById('dictr');if(!k){r.textContent='မတွေ့ဘူး။ AI Guide Key ထည့်ထားရင် အကုန် ရှာပေးမယ်။';return}try{let models=['gemini-3.5-flash-lite','gemini-2.5-flash-lite'];let res=null;for(let md of models){res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+md+':generateContent?key='+k,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'Dictionary: give English word, part of speech, Myanmar meaning, pronunciation in Myanmar, example sentence with Myanmar translation. If input is Myanmar, give English. Word: '+q}]}]})});if(res.ok)break;}let d=await res.json();r.textContent=d.candidates?.[0]?.content?.parts?.[0]?.text||'မတွေ့ဘူး';}catch(e){r.textContent='အင်တာနက် စစ်ပါ';}}
-show();if(localStorage.getItem('eg_key')){document.getElementById('key').style.display='none';document.getElementById('keymsg').textContent='✅ Key သိမ်းထားပြီးသား';}if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
-</script></body></html>
+// ==================== STATE ====================
+let state = {
+  accent: localStorage.getItem('eg_accent') || 'en-US',
+  speed: parseFloat(localStorage.getItem('eg_speed') || '0.85'),
+  score: parseInt(localStorage.getItem('eg_score') || '0', 10),
+  streak: parseInt(localStorage.getItem('eg_streak') || '1', 10),
+  favs: JSON.parse(localStorage.getItem('eg_favs') || '[]'),
+  history: JSON.parse(localStorage.getItem('eg_hist') || '[]'),
+  theme: localStorage.getItem('eg_theme') || 'dark'
+};
+
+let filtered = [...LESSONS];
+let idx = 0;
+let BIG_DICT = null;
+let quizMode = 'mcq';
+let quizIdx = 0;
+let lastAIReply = '';
+
+// ==================== INIT ====================
+function init() {
+  if (state.theme === 'light') document.body.classList.add('light');
+  document.getElementById('themeBtn').textContent = state.theme === 'light' ? '🌙' : '☀️';
+  updateStreak();
+  setAccent(state.accent, true);
+  setSpeed(state.speed, true);
+  updateStats();
+  renderLesson();
+  renderEasy();
+  renderQuiz();
+  renderDictHistory();
+  renderWOTD();
+  document.getElementById('savedWordsCount').textContent = savedWords.length;
+
+  // Check API key
+  if (localStorage.getItem('eg_key')) {
+    document.getElementById('keyStatus').textContent = '✅ API Key သိမ်းထားပြီးသားပါ။';
+  }
+
+  // Load offline dictionary
+  fetch('./dict.json')
+    .then(r => r.json())
+    .then(d => {
+      BIG_DICT = d;
+      const count = Object.keys(d).length.toLocaleString();
+      document.getElementById('offlineBadge').textContent = 'Offline Ready • ' + count + ' words';
+      document.getElementById('dictStatus').textContent = '✅ အဘိဓာန် အဆင်သင့် — စာလုံး ' + count + ' လုံး Offline ရှာနိုင်ပါပြီ။';
+    })
+    .catch(() => {
+      document.getElementById('dictStatus').textContent = '⚠️ အဘိဓာန်ဖိုင် (dict.json) မဖွင့်နိုင်သေးပါ။ အတိုကောက်/အခြေခံ စာလုံးများ ရှာနိုင်ပါတယ်။';
+    });
+
+  // Register Service Worker for offline PWA
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+function updateStreak() {
+  const today = new Date().toISOString().slice(0,10);
+  const last = localStorage.getItem('eg_last_day');
+  if (last && last !== today) {
+    const diff = (new Date(today) - new Date(last)) / 86400000;
+    state.streak = diff === 1 ? state.streak + 1 : 1;
+    localStorage.setItem('eg_streak', state.streak);
+  }
+  localStorage.setItem('eg_last_day', today);
+}
+
+function updateStats() {
+  document.getElementById('scoreVal').textContent = state.score;
+  document.getElementById('streakVal').textContent = state.streak;
+  document.getElementById('favCountVal').textContent = state.favs.length;
+}
+
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  state.theme = document.body.classList.contains('light') ? 'light' : 'dark';
+  localStorage.setItem('eg_theme', state.theme);
+  document.getElementById('themeBtn').textContent = state.theme === 'light' ? '🌙' : '☀️';
+}
+
+function openInstallHint() {
+  alert("📲 ဖုန်းမှာ App အဖြစ် တင်နည်း\n\nAndroid Chrome: အပေါ်ညာဘက် အစက် ၃ စက် → 'Add to Home screen' ကိုနှိပ်ပါ။\n\niPhone Safari: Share ခလုတ် → 'Add to Home Screen' ကိုနှိပ်ပါ။");
+}
+
+function switchTab(id, el) {
+  document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ==================== VOICE ENGINE ====================
+function setAccent(acc, silent) {
+  state.accent = acc;
+  localStorage.setItem('eg_accent', acc);
+  document.getElementById('accUS').classList.toggle('active', acc === 'en-US');
+  document.getElementById('accGB').classList.toggle('active', acc === 'en-GB');
+  if (!silent) speakText('Ready');
+}
+
+function setSpeed(spd, silent) {
+  state.speed = spd;
+  localStorage.setItem('eg_speed', spd);
+  document.getElementById('spd06').classList.toggle('active', spd === 0.6);
+  document.getElementById('spd085').classList.toggle('active', spd === 0.85);
+  document.getElementById('spd10').classList.toggle('active', spd === 1.0);
+}
+
+function speakText(text, customRate) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = state.accent;
+  u.rate = customRate || state.speed;
+  const voices = speechSynthesis.getVoices();
+  const preferred = voices.find(v => v.lang === state.accent && /Google|Natural|Samantha|Daniel/i.test(v.name))
+                 || voices.find(v => v.lang.startsWith(state.accent.slice(0,2)));
+  if (preferred) u.voice = preferred;
+  speechSynthesis.speak(u);
+}
+
+// ==================== LESSONS ====================
+function filterCat() {
+  const c = document.getElementById('catSelect').value;
+  if (c === 'all') filtered = [...LESSONS];
+  else if (c === 'fav') {
+    filtered = LESSONS.filter(x => state.favs.includes(x[0]));
+    if (!filtered.length) {
+      alert('မှတ်ထားတဲ့ စာကြောင်း မရှိသေးပါဘူး။ ☆ ခလုတ်လေးနှိပ်ပြီး မှတ်ထားနိုင်ပါတယ်။');
+      document.getElementById('catSelect').value = 'all';
+      filtered = [...LESSONS];
+    }
+  } else filtered = LESSONS.filter(x => x[3] === c);
+  idx = 0;
+  renderLesson();
+}
+
+function renderLesson() {
+  const item = filtered[idx];
+  document.getElementById('lessonEn').textContent = item[0];
+  document.getElementById('lessonMm').textContent = item[1];
+  document.getElementById('lessonPh').textContent = 'အသံထွက်: ' + item[2];
+  document.getElementById('catTag').textContent = item[3];
+  document.getElementById('progText').textContent = (idx + 1) + ' / ' + filtered.length;
+  document.getElementById('progFill').style.width = ((idx + 1) / filtered.length * 100) + '%';
+  document.getElementById('favBtn').textContent = state.favs.includes(item[0]) ? '⭐' : '☆';
+  document.getElementById('micOut').textContent = '';
+}
+
+function toggleFav() {
+  const en = filtered[idx][0];
+  if (state.favs.includes(en)) state.favs = state.favs.filter(x => x !== en);
+  else state.favs.push(en);
+  localStorage.setItem('eg_favs', JSON.stringify(state.favs));
+  updateStats();
+  renderLesson();
+}
+
+function speakCurrent() { speakText(filtered[idx][0]); }
+function speakSlow() { speakText(filtered[idx][0], 0.55); }
+function nextLesson() { idx = (idx + 1) % filtered.length; renderLesson(); }
+function prevLesson() { idx = (idx - 1 + filtered.length) % filtered.length; renderLesson(); }
+
+// ==================== MIC PRACTICE ====================
+function startMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const out = document.getElementById('micOut');
+  if (!SR) {
+    out.textContent = '⚠️ ဒီ Browser မှာ အသံဖမ်းမရပါ။ Google Chrome သုံးကြည့်ပါ။';
+    return;
+  }
+  const r = new SR();
+  r.lang = state.accent;
+  out.textContent = '🎙️ နားထောင်နေတယ်... ပြောပါ။';
+  r.onresult = (e) => {
+    const heard = e.results[0][0].transcript;
+    const target = filtered[idx][0];
+    const score = similarity(heard, target);
+    const pct = Math.round(score * 100);
+    if (pct >= 75) {
+      addScore(10);
+      out.innerHTML = '✅ အရမ်းတော်တယ်! (' + pct + '% မှန်) +10 အမှတ်<br>ကြားတာ: <b>' + heard + '</b>';
+    } else {
+      out.innerHTML = '🔁 ထပ်ကြိုးစားကြည့်ပါ (' + pct + '% မှန်)<br>ကြားတာ: <b>' + heard + '</b><br>အမှန်: <b>' + target + '</b>';
+    }
+  };
+  r.onerror = () => { out.textContent = '⚠️ အသံမကြားလိုက်ဘူး၊ နောက်တစ်ခါ ပြောကြည့်ပါ။'; };
+  r.start();
+}
+
+function similarity(a, b) {
+  const norm = s => s.toLowerCase().replace(/[^a-z0-9\s]/g,'').trim().split(/\s+/);
+  const wa = norm(a), wb = norm(b);
+  const setA = new Set(wa);
+  let hit = 0;
+  wb.forEach(w => { if (setA.has(w)) hit++; });
+  return wb.length ? hit / wb.length : 0;
+}
+
+function addScore(pts) {
+  state.score += pts;
+  localStorage.setItem('eg_score', state.score);
+  updateStats();
+}
+
+// ==================== EASY BEGINNER TAB ====================
+function renderEasy() {
+  const pBox = document.getElementById('patternList');
+  pBox.innerHTML = PATTERNS.map(x => `
+    <div class="pattern-item">
+      <div class="pattern-head">
+        <div class="pattern-title">${x.p}</div>
+        <button class="speak-mini" onclick="speakText('${x.ex.replace(/'/g,"\\'")}')">🔊</button>
+      </div>
+      <div style="font-size:15px;font-weight:700;margin:6px 0 3px;">${x.ex}</div>
+      <div style="font-size:13px;color:var(--muted);">${x.mm}</div>
+      <div class="phonetic">${x.ph}</div>
+    </div>
+  `).join('');
+
+  const tBox = document.getElementById('trickList');
+  tBox.innerHTML = TRICKS.map(x => `
+    <div class="trick-item">
+      <div class="pattern-head">
+        <div style="font-weight:700;">${x.t}</div>
+        <button class="speak-mini" onclick="speakText('${x.ex}')">🔊 ${x.ex}</button>
+      </div>
+      <div style="font-size:13px;color:var(--muted);margin-top:6px;line-height:1.6;">${x.d}</div>
+    </div>
+  `).join('');
+}
+
+// ==================== QUIZ ====================
+function setQuizMode(m) {
+  quizMode = m;
+  document.getElementById('modeMCQ').classList.toggle('active', m === 'mcq');
+  document.getElementById('modeType').classList.toggle('active', m === 'type');
+  document.getElementById('mcqArea').style.display = m === 'mcq' ? 'block' : 'none';
+  document.getElementById('typeArea').style.display = m === 'type' ? 'block' : 'none';
+  renderQuiz();
+}
+
+function renderQuiz() {
+  const item = LESSONS[quizIdx];
+  document.getElementById('quizQuestion').textContent = item[1];
+  document.getElementById('quizFeedback').textContent = '';
+  document.getElementById('quizInput').value = '';
+
+  if (quizMode === 'mcq') {
+    const opts = [item[0]];
+    while (opts.length < 4) {
+      const rnd = LESSONS[Math.floor(Math.random() * LESSONS.length)][0];
+      if (!opts.includes(rnd)) opts.push(rnd);
+    }
+    opts.sort(() => Math.random() - 0.5);
+    document.getElementById('mcqArea').innerHTML = opts.map(o =>
+      `<button class="quiz-opt" onclick="pickMCQ(this, '${o.replace(/'/g,"\\'")}', '${item[0].replace(/'/g,"\\'")}')">${o}</button>`
+    ).join('');
+  }
+}
+
+function pickMCQ(btn, chosen, correct) {
+  document.querySelectorAll('.quiz-opt').forEach(b => b.disabled = true);
+  if (chosen === correct) {
+    btn.classList.add('correct');
+    addScore(10);
+    speakText(correct);
+    document.getElementById('quizFeedback').textContent = '✅ မှန်တယ်! +10 အမှတ်';
+  } else {
+    btn.classList.add('wrong');
+    document.getElementById('quizFeedback').textContent = '❌ မှားတယ်။ အမှန်က: ' + correct;
+  }
+}
+
+function checkTypeQuiz() {
+  const norm = s => s.trim().toLowerCase().replace(/[.,?!']/g,'').replace(/\s+/g,' ');
+  const a = norm(document.getElementById('quizInput').value);
+  const b = norm(LESSONS[quizIdx][0]);
+  if (a === b) {
+    addScore(15);
+    speakText(LESSONS[quizIdx][0]);
+    document.getElementById('quizFeedback').textContent = '✅ တော်လိုက်တာ! +15 အမှတ်';
+  } else {
+    document.getElementById('quizFeedback').textContent = '❌ အမှန်က: ' + LESSONS[quizIdx][0];
+  }
+}
+
+function revealQuizAns() {
+  document.getElementById('quizFeedback').textContent = '💡 အဖြေ: ' + LESSONS[quizIdx][0];
+  speakText(LESSONS[quizIdx][0]);
+}
+
+function nextQuiz() {
+  quizIdx = Math.floor(Math.random() * LESSONS.length);
+  renderQuiz();
+}
+
+// ==================== NEXT-GEN OFFLINE DICTIONARY (ENG ↔ MM) ====================
+let dictMode = 'auto';
+let dictView = 'search';
+let dictTimer = null;
+let savedWords = JSON.parse(localStorage.getItem('eg_saved_words') || '[]');
+
+function setDictMode(mode, btn) {
+  dictMode = mode;
+  document.querySelectorAll('#dictModeSeg button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  setDictView('search');
+  searchDict(false);
+}
+
+function setDictView(view) {
+  dictView = view;
+  document.getElementById('dViewSearch').classList.toggle('active', view === 'search');
+  document.getElementById('dViewSaved').classList.toggle('active', view === 'saved');
+  document.getElementById('savedWordsCount').textContent = savedWords.length;
+  if (view === 'saved') renderSavedWords();
+  else searchDict(false);
+}
+
+function debouncedDict() {
+  clearTimeout(dictTimer);
+  dictTimer = setTimeout(() => {
+    if (dictView !== 'search') setDictView('search');
+    searchDict(false);
+  }, 160);
+}
+
+function escapeReg(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function highlight(text, q) {
+  if (!q || !text) return text || '';
+  try {
+    const re = new RegExp('(' + escapeReg(q) + ')', 'ig');
+    return String(text).replace(re, '<mark class="dict-mark">$1</mark>');
+  } catch (e) {
+    return text;
+  }
+}
+
+function posClass(t) {
+  const s = (t || '').toLowerCase();
+  if (s.includes('v')) return 'type-v';
+  if (s.includes('adj') || s.includes('adv')) return 'type-adj';
+  if (s.includes('idm') || s.includes('phrv') || s.includes('phrase')) return 'type-idm';
+  if (s.includes('abbr') || s.includes('အတို')) return 'type-abbr';
+  return '';
+}
+
+function toggleSaveWord(word, type, mm) {
+  const exists = savedWords.findIndex(x => x.w === word);
+  if (exists >= 0) savedWords.splice(exists, 1);
+  else savedWords.unshift({ w: word, t: type, m: mm });
+  localStorage.setItem('eg_saved_words', JSON.stringify(savedWords));
+  document.getElementById('savedWordsCount').textContent = savedWords.length;
+  if (dictView === 'saved') renderSavedWords();
+  else searchDict(false);
+}
+
+function copyWord(text) {
+  if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+  document.getElementById('dictStatus').textContent = '📋 Copy ကူးပြီးပါပြီ: ' + text;
+}
+
+function renderSavedWords() {
+  const resEl = document.getElementById('dictResults');
+  document.getElementById('dictStatus').textContent = '⭐ မှတ်ထားသော စာလုံး ' + savedWords.length + ' လုံး (Offline ကြည့်နိုင်)';
+  if (!savedWords.length) {
+    resEl.innerHTML = '<div class="dict-word-card">မှတ်ထားတဲ့ စာလုံး မရှိသေးပါဘူး။ စာလုံးတစ်ခုခုရှာပြီး <b>☆ မှတ်မယ်</b> ကို နှိပ်ထားပါ။</div>';
+    return;
+  }
+  resEl.innerHTML = savedWords.map(h => wordCardHTML(h, '')).join('');
+}
+
+function wordCardHTML(h, q) {
+  const isSaved = savedWords.some(x => x.w === h.w);
+  const safeW = String(h.w).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  const safeT = String(h.t || '').replace(/'/g, "\\'");
+  const safeM = String(h.m || '').replace(/'/g, "\\'").replace(/\n/g, ' ');
+  return `
+    <div class="dict-word-card ${posClass(h.t)}">
+      <div class="pattern-head" style="align-items:flex-start;">
+        <div style="font-size:17px;font-weight:800;line-height:1.3;">
+          ${highlight(h.w, q)}
+          ${h.t ? `<span class="pos-pill">${h.t}</span>` : ''}
+        </div>
+        <button class="speak-mini" onclick="speakText('${safeW}')">🔊</button>
+      </div>
+      <div style="font-size:14.5px;margin-top:6px;line-height:1.6;">${highlight(h.m, q)}</div>
+      <div class="dict-word-actions">
+        <button class="mini-act" onclick="speakText('${safeW}', 0.58)">🐢 ဖြည်းဖြည်း</button>
+        <button class="mini-act ${isSaved ? 'saved' : ''}" onclick="toggleSaveWord('${safeW}','${safeT}','${safeM}')">${isSaved ? '⭐ မှတ်ပြီး' : '☆ မှတ်မယ်'}</button>
+        <button class="mini-act" onclick="copyWord('${safeW} — ${safeM}')">📋 Copy</button>
+        <button class="mini-act" onclick="askAIForWord('${safeW}')">🤖 ဥပမာ</button>
+      </div>
+    </div>
+  `;
+}
+
+function askAIForWord(word) {
+  const aiTabBtn = document.querySelectorAll('.nav-item')[4];
+  switchTab('ai', aiTabBtn);
+  document.getElementById('aiPrompt').value = `"${word}" ကို အဓိပ္ပာယ်၊ မြန်မာအသံထွက်နဲ့ နေ့စဉ်သုံး ဥပမာစာကြောင်း ၂ ကြောင်း မြန်မာဘာသာပြန်နဲ့ ရှင်းပြပေးပါ။`;
+}
+
+function renderWOTD() {
+  const box = document.getElementById('wotdBox');
+  if (!box) return;
+  const pick = LESSONS[new Date().getDate() % LESSONS.length];
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+      <span style="font-size:11px;font-weight:800;color:#34d399;letter-spacing:0.3px;">✨ ဒီနေ့မှတ်စရာ (Word of the Day)</span>
+      <button class="speak-mini" onclick="speakText('${pick[0].replace(/'/g,"\\'")}')">🔊</button>
+    </div>
+    <div style="font-size:16px;font-weight:800;">${pick[0]}</div>
+    <div style="font-size:13px;color:var(--muted);margin-top:2px;">${pick[1]}</div>
+  `;
+}
+
+function randomDictWord() {
+  if (!BIG_DICT) { alert('အဘိဓာန် Loading လုပ်နေပါတယ်...'); return; }
+  const keys = Object.keys(BIG_DICT);
+  const rk = keys[Math.floor(Math.random() * keys.length)];
+  document.getElementById('dictQuery').value = rk;
+  setDictView('search');
+  searchDict(true);
+}
+
+function startDictVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    document.getElementById('dictStatus').textContent = '⚠️ ဒီ Browser မှာ အသံနဲ့ရှာလို့မရပါ။ Chrome သုံးကြည့်ပါ။';
+    return;
+  }
+  const r = new SR();
+  r.lang = dictMode === 'mm' ? 'my-MM' : 'en-US';
+  document.getElementById('dictStatus').textContent = '🎙️ နားထောင်နေတယ်... ရှာချင်တာ ပြောပါ။';
+  r.onresult = (e) => {
+    const t = e.results[0][0].transcript;
+    document.getElementById('dictQuery').value = t;
+    searchDict(true);
+  };
+  r.onerror = () => {
+    document.getElementById('dictStatus').textContent = '⚠️ အသံမကြားလိုက်ဘူး၊ ထပ်ပြောကြည့်ပါ။';
+  };
+  r.start();
+}
+
+function searchDict(saveHist) {
+  if (dictView === 'saved') return;
+  const raw = document.getElementById('dictQuery').value.trim();
+  const q = raw.toLowerCase();
+  const resEl = document.getElementById('dictResults');
+  const statusEl = document.getElementById('dictStatus');
+
+  if (!q) {
+    resEl.innerHTML = '';
+    if (BIG_DICT) {
+      statusEl.textContent = '✅ Offline အဆင်သင့် — စာလုံး ' + Object.keys(BIG_DICT).length.toLocaleString() + ' လုံး (Eng ↔ မြန် နှစ်မျိုးရှာနိုင်)';
+    }
+    return;
+  }
+
+  const isMyanmar = /[\u1000-\u109F]/.test(raw);
+  const effMode = dictMode === 'auto' ? (isMyanmar ? 'mm' : 'en') : dictMode;
+
+  const exact = [];
+  const starts = [];
+  const contains = [];
+
+  // Search Built-in Abbreviations / Slang / Common Mm words
+  for (const k in BUILTIN_DICT) {
+    const val = BUILTIN_DICT[k];
+    const kl = k.toLowerCase();
+    const vl = val.toLowerCase();
+    if (kl === q || val === raw) exact.push({ w: k.toUpperCase(), t: 'အထူး/အတိုကောက်', m: val });
+    else if (kl.includes(q) || vl.includes(q)) contains.push({ w: k.toUpperCase(), t: 'အထူး/အတိုကောက်', m: val });
+  }
+
+  // Search BIG_DICT (26,851 entries)
+  if (BIG_DICT) {
+    for (const k in BIG_DICT) {
+      const entry = BIG_DICT[k];
+      const kl = k.toLowerCase();
+      const t = entry.type || '';
+      const mm = entry.mm || '';
+
+      if (effMode === 'phrase') {
+        const isPhrase = kl.includes(' ') || t.toLowerCase().includes('idm') || t.toLowerCase().includes('phrv');
+        if (!isPhrase) continue;
+        if (kl.includes(q) || mm.includes(raw)) {
+          contains.push({ w: k, t: t || 'phrase', m: mm });
+        }
+      } else if (effMode === 'mm') {
+        if (mm.includes(raw)) {
+          if (mm.trim() === raw) exact.push({ w: k, t, m: mm });
+          else if (mm.startsWith(raw)) starts.push({ w: k, t, m: mm });
+          else contains.push({ w: k, t, m: mm });
+        }
+      } else {
+        if (kl === q) exact.push({ w: k, t, m: mm });
+        else if (kl.startsWith(q)) starts.push({ w: k, t, m: mm });
+        else if (kl.includes(q) || (dictMode === 'auto' && mm.includes(raw))) contains.push({ w: k, t, m: mm });
+      }
+
+      if (exact.length + starts.length + contains.length >= 45) break;
+    }
+  }
+
+  const hits = [...exact, ...starts, ...contains].slice(0, 35);
+
+  if (saveHist && hits.length && !state.history.includes(raw)) {
+    state.history.unshift(raw);
+    state.history = state.history.slice(0, 8);
+    localStorage.setItem('eg_hist', JSON.stringify(state.history));
+    renderDictHistory();
+  renderWOTD();
+  document.getElementById('savedWordsCount').textContent = savedWords.length;
+  }
+
+  if (!hits.length) {
+    statusEl.textContent = 'Offline အဘိဓာန်ထဲ မတွေ့ပါဘူး။';
+    resEl.innerHTML = `
+      <div class="dict-word-card">
+        <div style="font-size:14px;margin-bottom:8px;">"<b>${raw}</b>" ကို Offline ထဲမှာ မတွေ့ပါဘူး။ AI နဲ့ အသေးစိတ် ရှာကြည့်လို့ရပါတယ်။</div>
+        <button class="btn green" style="width:100%;" onclick="askAIForWord('${raw.replace(/'/g,"\\'")}')">🤖 AI နဲ့ ရှာမယ် (Gemini)</button>
+      </div>
+    `;
+    return;
+  }
+
+  const modeLabel = effMode === 'mm' ? 'Mm → Eng' : (effMode === 'phrase' ? 'စကားစု' : 'Eng → Mm');
+  statusEl.textContent = `တွေ့ရှိချက်: ${hits.length} ခု (${modeLabel})`;
+  resEl.innerHTML = hits.map(h => wordCardHTML(h, raw)).join('');
+}
+
+function renderDictHistory() {
+  document.getElementById('dictHistory').innerHTML = state.history.map(h =>
+    `<button class="chip" onclick="document.getElementById('dictQuery').value='${h.replace(/'/g,"\\'")}';setDictView('search');searchDict(false);">${h}</button>`
+  ).join('');
+}
+
+function clearDict() {
+  document.getElementById('dictQuery').value = '';
+  document.getElementById('dictResults').innerHTML = '';
+  searchDict(false);
+}
+
+// ==================== AI TUTOR ====================
+function saveApiKey() {
+  const k = document.getElementById('apiKeyInput').value.trim();
+  if (!k) { document.getElementById('keyStatus').textContent = '⚠️ Key အရင် Paste လုပ်ပါ။'; return; }
+  localStorage.setItem('eg_key', k);
+  document.getElementById('apiKeyInput').value = '';
+  document.getElementById('keyStatus').textContent = '✅ Key သိမ်းပြီးပါပြီ။';
+}
+
+function clearApiKey() {
+  localStorage.removeItem('eg_key');
+  document.getElementById('keyStatus').textContent = '🗑️ Key ဖျက်လိုက်ပါပြီ။';
+}
+
+async function askAI() {
+  const k = localStorage.getItem('eg_key') || document.getElementById('apiKeyInput').value.trim();
+  const prompt = document.getElementById('aiPrompt').value.trim();
+  const box = document.getElementById('aiReplyBox');
+  const txt = document.getElementById('aiReplyText');
+  if (!k) { alert('အရင် Gemini API Key ထည့်ပါ။'); return; }
+  if (!prompt) { alert('မေးချင်တာ ရေးပါ။'); return; }
+
+  box.style.display = 'block';
+  txt.textContent = '⏳ စဉ်းစားနေပါတယ်...';
+  const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+  try {
+    let data = null;
+    for (const m of models) {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(k)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: "You are a friendly English teacher for a Myanmar beginner. Reply clearly with: 1) Simple English example, 2) Burmese explanation, 3) Easy Burmese pronunciation guide if helpful. Keep it short and practical.\n\nUser says: " + prompt }] }]
+        })
+      });
+      if (res.ok) { data = await res.json(); break; }
+    }
+    const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'အဖြေမရပါ။ API Key နဲ့ အင်တာနက် စစ်ကြည့်ပါ။';
+    lastAIReply = ans;
+    txt.textContent = ans;
+  } catch (e) {
+    txt.textContent = '⚠️ အင်တာနက် ချိတ်ဆက်မှု စစ်ကြည့်ပါ။';
+  }
+}
+
+function speakAI() {
+  if (lastAIReply) speakText(lastAIReply.slice(0, 220));
+}
+
+init();
+</script>
+</body>
+</html>

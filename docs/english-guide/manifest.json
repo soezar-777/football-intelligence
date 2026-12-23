@@ -1,0 +1,19 @@
+{
+  "name": "English Speaking Guide Pro",
+  "short_name": "English Guide",
+  "description": "မြန်မာလို အလွယ်ကူဆုံး English စာ/စကားပြော လေ့ကျင့်ရေး Offline Web App",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1220",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
