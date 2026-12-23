@@ -86,5 +86,5 @@ const DICT={
 "ရေ":"ရေ = water","အလုပ်":"အလုပ် = work / job","အိမ်":"အိမ် = house / home","ပိုက်ဆံ":"ပိုက်ဆံ = money","သူငယ်ချင်း":"သူငယ်ချင်း = friend"
 };
 function dict(){let q=document.getElementById('dictq').value.trim().toLowerCase();let r=document.getElementById('dictr');if(DICT[q]){r.textContent=DICT[q];return}let hits=Object.keys(DICT).filter(k=>k.includes(q)||DICT[k].toLowerCase().includes(q));r.innerHTML=hits.length?hits.map(k=>DICT[k]).join('<br>'):'မတွေ့ဘူး။ AI Guide မှာ မေးကြည့်ပါ။';}
-show();
+show();if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
 </script></body></html>
