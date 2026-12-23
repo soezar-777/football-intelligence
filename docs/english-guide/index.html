@@ -34,7 +34,7 @@ const L=[
 ["I am from Myeik.","ကျွန်တော် မြိတ်ကပါ","အိုင် အမ် ဖရမ် မြိတ်","travel"],
 ["How much is this?","ဒါ ဘယ်လောက်လဲ","ဟောင် မချ် အစ် ဒစ်","travel"],
 ["Please wait a moment.","ခဏ စောင့်ပါ","ပလိစ် ဝိတ် အ မိုးမန့်","work"],
-["I work as security.","ကျွန်တော် လုံခြုံရေး အလုပ်လုပ်ပါတယ်","အိုင် ဝါ့ခ် အက်စ် စီကျူရတီ","work"],
+["I am a security guard.","ကျွန်တော် လုံခြုံရေး အလုပ်လုပ်ပါတယ်","အိုင် အမ် အ စီကျူရတီ ဂတ်","work"],
 ["Please show your ID card.","ID ကတ် ပြပါ","ပလိစ် ရှိုး ယွာ အိုင်ဒီ ကာဒ်","work"],
 ["Sign here, please.","ဒီမှာ လက်မှတ်ထိုးပါ","ဆိုင် ဟီယာ၊ ပလိစ်","work"],
 ["Thank you very much.","ကျေးဇူး အများကြီး တင်ပါတယ်","သဲန့်ခ် ယူ ဗဲရီ မချ်","daily"],
@@ -45,7 +45,7 @@ const L=[
 ["Good morning.","မနက်ခင်း မင်္ဂလာပါ","ဂွတ် မော်နင်း","daily"],
 ["Good night.","ည မင်္ဂလာပါ","ဂွတ် နိုက်","daily"],
 ["Be careful.","သတိထားပါ","ဘီ ကဲဖူး","work"],
-["No problem.","ပြဿနာ မရှိဘူး","နိုး ပြဿနာ","daily"]
+["No problem.","ပြဿနာ မရှိဘူး","နိုး ပရောဘလမ်","daily"]
 ];
 let list=L,i=0,score=+localStorage.getItem('eg_score')||0;
 function show(){let x=list[i];document.getElementById('lesson').innerHTML='<div class="en">'+x[0]+'</div><div class="my">'+x[1]+'</div><div class="my">အသံထွက်: '+x[2]+'</div>';document.getElementById('q').textContent='"'+x[1]+'" ကို English လို ရေးပါ';document.getElementById('prog').textContent=(i+1)+' / '+list.length;document.getElementById('fill').style.width=((i+1)/list.length*100)+'%';document.getElementById('score').textContent='အမှတ် '+score;}
@@ -56,7 +56,7 @@ function speak(){let u=new SpeechSynthesisUtterance(list[i][0]);u.lang='en-US';u
 function check(){let norm=x=>x.trim().toLowerCase().replace(/[.,?!']/g,'').replace(/\s+/g,' ');let a=norm(document.getElementById('ans').value);let b=norm(list[i][0]);if(a===b){score+=10;localStorage.setItem('eg_score',score);document.getElementById('fb').textContent='✅ မှန်တယ်! +10 အမှတ်။ တော်တယ် ကိုကြီးစိုး';}else{document.getElementById('fb').textContent='❌ မှားတယ်။ အမှန်က: '+list[i][0];}show();}
 function showAns(){document.getElementById('fb').textContent='အဖြေ: '+list[i][0];}
 function mic(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;let o=document.getElementById('micout');if(!SR){o.textContent='ဒီ Browser မှာ အသံဖမ်း မရဘူး။ Chrome သုံးကြည့်ပါ။';return}let r=new SR();r.lang='en-US';r.onresult=e=>{o.textContent='ကြားတာ: '+e.results[0][0].transcript+' | အမှန်: '+list[i][0];};r.onerror=()=>o.textContent='အသံ မကြားဘူး၊ ထပ်ပြောကြည့်ပါ';r.start();o.textContent='နားထောင်နေတယ်... ပြောပါ';}
-function saveKey(){let k=document.getElementById('key').value.trim();if(!k){document.getElementById('keymsg').textContent='Key အရင် Paste လုပ်ပါ';return}localStorage.setItem('eg_key',k);document.getElementById('keymsg').textContent='✅ Key သိမ်းပြီးပြီ';}
+function saveKey(){let k=document.getElementById('key').value.trim();if(!k){document.getElementById('keymsg').textContent='Key အရင် Paste လုပ်ပါ';return}localStorage.setItem('eg_key',k);document.getElementById('key').value='';document.getElementById('key').style.display='none';document.getElementById('keymsg').textContent='✅ Key သိမ်းပြီးပြီ၊ နောက်တခါ ထည့်စရာ မလိုဘူး';}
 async function ask(){let k=document.getElementById('key').value.trim()||localStorage.getItem('eg_key')||'';if(k)localStorage.setItem('eg_key',k);let m=document.getElementById('chat').value.trim();let r=document.getElementById('reply');if(!k){r.textContent='အရင် Gemini API Key ထည့်ပါ';return}r.textContent='စဉ်းစားနေတယ်...';try{let models=['gemini-3.5-flash-lite','gemini-2.5-flash-lite','gemini-2.5-flash'];let res=null;for(let md of models){res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+md+':generateContent?key='+k,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'You are a friendly English speaking teacher for a Myanmar man. Reply in simple English, then Burmese explanation. Correct his mistakes gently. Keep short. He says: '+m}]}]})});if(res.ok)break;}let d=await res.json();r.textContent=d.candidates?.[0]?.content?.parts?.[0]?.text||'အဖြေ မရဘူး၊ Key စစ်ပါ';}catch(e){r.textContent='အင်တာနက် စစ်ပါ';}}
 
 const DICT={
@@ -86,5 +86,5 @@ const DICT={
 "ရေ":"ရေ = water","အလုပ်":"အလုပ် = work / job","အိမ်":"အိမ် = house / home","ပိုက်ဆံ":"ပိုက်ဆံ = money","သူငယ်ချင်း":"သူငယ်ချင်း = friend"
 };
 function dict(){let q=document.getElementById('dictq').value.trim().toLowerCase();let r=document.getElementById('dictr');if(DICT[q]){r.textContent=DICT[q];return}let hits=Object.keys(DICT).filter(k=>k.includes(q)||DICT[k].toLowerCase().includes(q));r.innerHTML=hits.length?hits.map(k=>DICT[k]).join('<br>'):'မတွေ့ဘူး။ AI Guide မှာ မေးကြည့်ပါ။';}
-show();if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
+show();if(localStorage.getItem('eg_key')){document.getElementById('key').style.display='none';document.getElementById('keymsg').textContent='✅ Key သိမ်းထားပြီးသား';}if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
 </script></body></html>
