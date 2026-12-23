@@ -16,6 +16,9 @@ input,select{width:100%;padding:13px;border-radius:12px;border:0;font-size:16px;
 <button onclick="speak()">🔊 အသံနားထောင်</button><button class="gray" onclick="prev()">⬅️ အရင်</button><button onclick="next()">နောက်တစ်ခု ➡️</button></div>
 <div class="card"><h2>✍️ လေ့ကျင့်ခန်း</h2><p id="q" class="my"></p><input id="ans" placeholder="English လို ရိုက်ပါ" autocapitalize="off"><button class="green" onclick="check()">စစ်မယ်</button><button class="gray" onclick="showAns()">အဖြေပြ</button><p id="fb"></p></div>
 <div class="card"><h2>🎤 အသံထွက် လေ့ကျင့်</h2><p class="my">ခလုတ်နှိပ်ပြီး English လို ပြောပါ။ Browser က အသံ ဖမ်းပေးမယ်။</p><button onclick="mic()">🎤 ပြောမယ်</button><p id="micout"></p></div>
+<div class="card"><h2>📖 Dictionary / ဗန်းစကား / အတိုကောက်</h2>
+<input id="dictq" placeholder="ရှာပါ — ဥပမာ VIP, NATO, cool, ရေ" autocapitalize="off">
+<button class="green" onclick="dict()">ရှာမယ်</button><div id="dictr" class="my"></div></div>
 <div class="card"><h2>🤖 AI Guide</h2><p class="my">Gemini API Key ထည့်ရင် AI နဲ့ စကားပြော လေ့ကျင့်လို့ရတယ်။ Key က ဖုန်းထဲမှာပဲ သိမ်းတယ်။</p>
 <input id="key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gemini API Key ဒီမှာ Paste လုပ်ပါ">
 <button onclick="saveKey()">Key သိမ်းမယ်</button><p id="keymsg"></p>
@@ -55,5 +58,33 @@ function showAns(){document.getElementById('fb').textContent='အဖြေ: '+li
 function mic(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;let o=document.getElementById('micout');if(!SR){o.textContent='ဒီ Browser မှာ အသံဖမ်း မရဘူး။ Chrome သုံးကြည့်ပါ။';return}let r=new SR();r.lang='en-US';r.onresult=e=>{o.textContent='ကြားတာ: '+e.results[0][0].transcript+' | အမှန်: '+list[i][0];};r.onerror=()=>o.textContent='အသံ မကြားဘူး၊ ထပ်ပြောကြည့်ပါ';r.start();o.textContent='နားထောင်နေတယ်... ပြောပါ';}
 function saveKey(){let k=document.getElementById('key').value.trim();if(!k){document.getElementById('keymsg').textContent='Key အရင် Paste လုပ်ပါ';return}localStorage.setItem('eg_key',k);document.getElementById('keymsg').textContent='✅ Key သိမ်းပြီးပြီ';}
 async function ask(){let k=document.getElementById('key').value.trim()||localStorage.getItem('eg_key')||'';if(k)localStorage.setItem('eg_key',k);let m=document.getElementById('chat').value.trim();let r=document.getElementById('reply');if(!k){r.textContent='အရင် Gemini API Key ထည့်ပါ';return}r.textContent='စဉ်းစားနေတယ်...';try{let models=['gemini-3.5-flash-lite','gemini-2.5-flash-lite','gemini-2.5-flash'];let res=null;for(let md of models){res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+md+':generateContent?key='+k,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'You are a friendly English speaking teacher for a Myanmar man. Reply in simple English, then Burmese explanation. Correct his mistakes gently. Keep short. He says: '+m}]}]})});if(res.ok)break;}let d=await res.json();r.textContent=d.candidates?.[0]?.content?.parts?.[0]?.text||'အဖြေ မရဘူး၊ Key စစ်ပါ';}catch(e){r.textContent='အင်တာနက် စစ်ပါ';}}
+
+const DICT={
+"vip":"VIP = Very Important Person — အရေးကြီးပုဂ္ဂိုလ်",
+"nato":"NATO = North Atlantic Treaty Organization — မြောက်အတ္တလန်တစ် စာချုပ်အဖွဲ့",
+"who":"WHO = World Health Organization — ကမ္ဘာ့ကျန်းမာရေးအဖွဲ့",
+"un":"UN = United Nations — ကုလသမဂ္ဂ",
+"usa":"USA = United States of America — အမေရိကန်ပြည်ထောင်စု",
+"uk":"UK = United Kingdom — ယူနိုက်တက်ကင်းဒမ်း",
+"asean":"ASEAN = Association of Southeast Asian Nations — အာဆီယံ",
+"atm":"ATM = Automated Teller Machine — ငွေထုတ်စက်",
+"id":"ID = Identification — မှတ်ပုံတင်/ကတ်",
+"cv":"CV = Curriculum Vitae — ကိုယ်ရေးရာဇဝင်",
+"hr":"HR = Human Resources — လူ့စွမ်းအားအရင်းအမြစ်",
+"ceo":"CEO = Chief Executive Officer — အမှုဆောင်ချုပ်",
+"wifi":"WiFi = Wireless Fidelity — ကြိုးမဲ့အင်တာနက်",
+"ok":"OK = Okay — ကောင်းပြီ/ဟုတ်ကဲ့",
+"cool":"cool (ဗန်းစကား) — မိုက်တယ်၊ အဆင်ပြေတယ်",
+"awesome":"awesome (ဗန်းစကား) — အရမ်းမိုက်တယ်",
+"chill":"chill (ဗန်းစကား) — အေးဆေးနေ၊ အနားယူ",
+"bro":"bro (ဗန်းစကား) — သူငယ်ချင်း/ညီအစ်ကို",
+"lol":"LOL = Laughing Out Loud — ရယ်နေတယ် (chat ဗန်းစကား)",
+"omg":"OMG = Oh My God — ဘုရားရေ (အံ့ဩ)",
+"btw":"BTW = By The Way — စကားမစပ်",
+"asap":"ASAP = As Soon As Possible — အမြန်ဆုံး",
+"water":"water — ရေ","food":"food — အစားအစာ","house":"house — အိမ်","car":"car — ကား","money":"money — ပိုက်ဆံ","work":"work — အလုပ်","friend":"friend — သူငယ်ချင်း","love":"love — ချစ်တယ်","happy":"happy — ပျော်တယ်","tired":"tired — ပင်ပန်းတယ်",
+"ရေ":"ရေ = water","အလုပ်":"အလုပ် = work / job","အိမ်":"အိမ် = house / home","ပိုက်ဆံ":"ပိုက်ဆံ = money","သူငယ်ချင်း":"သူငယ်ချင်း = friend"
+};
+function dict(){let q=document.getElementById('dictq').value.trim().toLowerCase();let r=document.getElementById('dictr');if(DICT[q]){r.textContent=DICT[q];return}let hits=Object.keys(DICT).filter(k=>k.includes(q)||DICT[k].toLowerCase().includes(q));r.innerHTML=hits.length?hits.map(k=>DICT[k]).join('<br>'):'မတွေ့ဘူး။ AI Guide မှာ မေးကြည့်ပါ။';}
 show();
 </script></body></html>
