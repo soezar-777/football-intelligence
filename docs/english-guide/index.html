@@ -1,36 +1,58 @@
-<!doctype html><html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Speaking Guide</title><style>body{font-family:sans-serif;margin:0;background:#0f172a;color:#fff;padding:16px}h1{font-size:22px}.card{background:#1e293b;border-radius:14px;padding:16px;margin:12px 0}button{background:#2563eb;color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:16px;margin:4px}input{width:100%;padding:12px;border-radius:10px;border:0;font-size:16px;box-sizing:border-box}.en{font-size:20px;font-weight:bold}.my{color:#cbd5e1}</style></head><body>
-<h1>🗣️ English Speaking Guide</h1><p>နေ့တိုင်း လေ့ကျင့်ပါ ကိုကြီးစိုး</p>
-<div class="card"><h2>📚 ဒီနေ့ စကားပြော</h2><div id="lesson"></div><button onclick="speak()">🔊 အသံနားထောင်</button><button onclick="next()">နောက်တစ်ခု ➡️</button></div>
-<div class="card"><h2>✍️ လေ့ကျင့်ခန်း</h2><p id="q"></p><input id="ans" placeholder="English လို ရိုက်ပါ"><button onclick="check()">စစ်မယ်</button><p id="fb"></p></div>
-<div class="card"><h2>🤖 AI Guide</h2><p class="my">Gemini API Key ထည့်ရင် AI နဲ့ စကားပြော လေ့ကျင့်လို့ရတယ်။ Key က ဖုန်းထဲမှာပဲ သိမ်းတယ်။</p><input id="key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gemini API Key ဒီမှာ Paste လုပ်ပါ"><button onclick="saveKey()">Key သိမ်းမယ်</button><p id="keymsg"></p><input id="chat" placeholder="English လို ပြောပါ / မြန်မာလို မေးပါ" style="margin-top:8px"><button onclick="ask()">မေးမယ်</button><p id="reply"></p></div>
+<!doctype html><html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Speaking Guide Pro</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:linear-gradient(160deg,#0b1220,#172554);color:#fff;padding:16px;min-height:100vh}
+h1{font-size:24px;margin:4px 0}.sub{color:#bfdbfe}.card{background:rgba(255,255,255,.08);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+button{background:#2563eb;color:#fff;border:0;border-radius:12px;padding:12px 16px;font-size:16px;margin:4px;cursor:pointer}button:active{transform:scale(.98)}
+.green{background:#16a34a}.gray{background:#475569}
+input,select{width:100%;padding:13px;border-radius:12px;border:0;font-size:16px;margin:6px 0}
+.en{font-size:22px;font-weight:700;line-height:1.4}.my{color:#cbd5e1;line-height:1.6}
+.bar{height:10px;background:#334155;border-radius:99px;overflow:hidden}.fill{height:100%;background:#22c55e;transition:.3s}
+.badge{display:inline-block;background:#1d4ed8;padding:4px 10px;border-radius:99px;font-size:13px}
+</style></head><body>
+<h1>🗣️ English Speaking Guide Pro</h1><p class="sub">နေ့တိုင်း ၁၀ မိနစ် လေ့ကျင့်ပါ ကိုကြီးစိုး</p>
+<div class="card"><span class="badge" id="score">အမှတ် 0</span> <span class="badge" id="prog">1 / 20</span><div class="bar" style="margin-top:10px"><div class="fill" id="fill" style="width:5%"></div></div></div>
+<div class="card"><h2>📚 ဒီနေ့ စကားပြော</h2>
+<select id="cat" onchange="filterCat()"><option value="all">အကုန်</option><option value="daily">နေ့စဉ်</option><option value="work">အလုပ်ခွင်</option><option value="travel">ခရီး/ဈေး</option></select>
+<div id="lesson"></div>
+<button onclick="speak()">🔊 အသံနားထောင်</button><button class="gray" onclick="prev()">⬅️ အရင်</button><button onclick="next()">နောက်တစ်ခု ➡️</button></div>
+<div class="card"><h2>✍️ လေ့ကျင့်ခန်း</h2><p id="q" class="my"></p><input id="ans" placeholder="English လို ရိုက်ပါ" autocapitalize="off"><button class="green" onclick="check()">စစ်မယ်</button><button class="gray" onclick="showAns()">အဖြေပြ</button><p id="fb"></p></div>
+<div class="card"><h2>🎤 အသံထွက် လေ့ကျင့်</h2><p class="my">ခလုတ်နှိပ်ပြီး English လို ပြောပါ။ Browser က အသံ ဖမ်းပေးမယ်။</p><button onclick="mic()">🎤 ပြောမယ်</button><p id="micout"></p></div>
+<div class="card"><h2>🤖 AI Guide</h2><p class="my">Gemini API Key ထည့်ရင် AI နဲ့ စကားပြော လေ့ကျင့်လို့ရတယ်။ Key က ဖုန်းထဲမှာပဲ သိမ်းတယ်။</p>
+<input id="key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gemini API Key ဒီမှာ Paste လုပ်ပါ">
+<button onclick="saveKey()">Key သိမ်းမယ်</button><p id="keymsg"></p>
+<input id="chat" placeholder="English လို ပြောပါ / မြန်မာလို မေးပါ">
+<button class="green" onclick="ask()">မေးမယ်</button><p id="reply" class="my"></p></div>
 <script>
 const L=[
-["Hello, how are you?","မင်္ဂလာပါ၊ နေကောင်းလား","ဟယ်လို၊ ဟောင် အာ ယူ"],
-["I am fine, thank you.","ကျွန်တော် နေကောင်းပါတယ်၊ ကျေးဇူးတင်ပါတယ်","အိုင် အမ် ဖိုင်း၊ သဲန့်ခ် ယူ"],
-["What is your name?","မင်းနာမည် ဘာလဲ","ဝပ် အစ် ယွာ နိမ်း"],
-["My name is Soe Yar Zar.","ကျွန်တော့်နာမည် စိုးရာဇာပါ","မိုင် နိမ်း အစ် စိုးရာဇာ"],
-["Where are you from?","ဘယ်ကလာတာလဲ","ဝဲ အာ ယူ ဖရမ်"],
-["I am from Myeik.","ကျွန်တော် မြိတ်ကပါ","အိုင် အမ် ဖရမ် မြိတ်"],
-["How much is this?","ဒါ ဘယ်လောက်လဲ","ဟောင် မချ် အစ် ဒစ်"],
-["Please wait a moment.","ခဏ စောင့်ပါ","ပလိစ် ဝိတ် အ မိုးမန့်"],
-["I work as security.","ကျွန်တော် လုံခြုံရေး အလုပ်လုပ်ပါတယ်","အိုင် ဝါ့ခ် အက်စ် စီကျူရတီ"],
-["Please show your ID card.","ID ကတ် ပြပါ","ပလိစ် ရှိုး ယွာ အိုင်ဒီ ကာဒ်"],
-["Sign here, please.","ဒီမှာ လက်မှတ်ထိုးပါ","ဆိုင် ဟီယာ၊ ပလိစ်"],
-["Thank you very much.","ကျေးဇူး အများကြီး တင်ပါတယ်","သဲန့်ခ် ယူ ဗဲရီ မချ်"],
-["See you tomorrow.","မနက်ဖြန် တွေ့မယ်","စီး ယူ တူမော်ရိုး"],
-["I don't understand.","ကျွန်တော် နားမလည်ဘူး","အိုင် ဒုန့် အန်ဒါစတန်း"],
-["Please speak slowly.","ဖြည်းဖြည်း ပြောပါ","ပလိစ် စပီ့ခ် စလိုးလီ"],
-["Can you help me?","ကူညီနိုင်မလား","ကဲန် ယူ ဟဲလ်ပ် မီ"],
-["Good morning.","မနက်ခင်း မင်္ဂလာပါ","ဂွတ် မော်နင်း"],
-["Good night.","ည မင်္ဂလာပါ","ဂွတ် နိုက်"],
-["Be careful.","သတိထားပါ","ဘီ ကဲဖူး"],
-["No problem.","ပြဿနာ မရှိဘူး","နိုး ပြဿနာ"]
+["Hello, how are you?","မင်္ဂလာပါ၊ နေကောင်းလား","ဟယ်လို၊ ဟောင် အာ ယူ","daily"],
+["I am fine, thank you.","ကျွန်တော် နေကောင်းပါတယ်၊ ကျေးဇူးတင်ပါတယ်","အိုင် အမ် ဖိုင်း၊ သဲန့်ခ် ယူ","daily"],
+["What is your name?","မင်းနာမည် ဘာလဲ","ဝပ် အစ် ယွာ နိမ်း","daily"],
+["My name is Soe Yar Zar.","ကျွန်တော့်နာမည် စိုးရာဇာပါ","မိုင် နိမ်း အစ် စိုးရာဇာ","daily"],
+["Where are you from?","ဘယ်ကလာတာလဲ","ဝဲ အာ ယူ ဖရမ်","travel"],
+["I am from Myeik.","ကျွန်တော် မြိတ်ကပါ","အိုင် အမ် ဖရမ် မြိတ်","travel"],
+["How much is this?","ဒါ ဘယ်လောက်လဲ","ဟောင် မချ် အစ် ဒစ်","travel"],
+["Please wait a moment.","ခဏ စောင့်ပါ","ပလိစ် ဝိတ် အ မိုးမန့်","work"],
+["I work as security.","ကျွန်တော် လုံခြုံရေး အလုပ်လုပ်ပါတယ်","အိုင် ဝါ့ခ် အက်စ် စီကျူရတီ","work"],
+["Please show your ID card.","ID ကတ် ပြပါ","ပလိစ် ရှိုး ယွာ အိုင်ဒီ ကာဒ်","work"],
+["Sign here, please.","ဒီမှာ လက်မှတ်ထိုးပါ","ဆိုင် ဟီယာ၊ ပလိစ်","work"],
+["Thank you very much.","ကျေးဇူး အများကြီး တင်ပါတယ်","သဲန့်ခ် ယူ ဗဲရီ မချ်","daily"],
+["See you tomorrow.","မနက်ဖြန် တွေ့မယ်","စီး ယူ တူမော်ရိုး","daily"],
+["I don't understand.","ကျွန်တော် နားမလည်ဘူး","အိုင် ဒုန့် အန်ဒါစတန်း","daily"],
+["Please speak slowly.","ဖြည်းဖြည်း ပြောပါ","ပလိစ် စပီ့ခ် စလိုးလီ","daily"],
+["Can you help me?","ကူညီနိုင်မလား","ကဲန် ယူ ဟဲလ်ပ် မီ","travel"],
+["Good morning.","မနက်ခင်း မင်္ဂလာပါ","ဂွတ် မော်နင်း","daily"],
+["Good night.","ည မင်္ဂလာပါ","ဂွတ် နိုက်","daily"],
+["Be careful.","သတိထားပါ","ဘီ ကဲဖူး","work"],
+["No problem.","ပြဿနာ မရှိဘူး","နိုး ပြဿနာ","daily"]
 ];
-let i=0;
-function show(){document.getElementById('lesson').innerHTML='<div class="en">'+L[i][0]+'</div><div class="my">'+L[i][1]+'</div><div class="my">အသံထွက်: '+L[i][2]+'</div>';document.getElementById('q').textContent='"'+L[i][1]+'" ကို English လို ရေးပါ';}
-function next(){i=(i+1)%L.length;show();document.getElementById('fb').textContent='';document.getElementById('ans').value='';}
-function speak(){let u=new SpeechSynthesisUtterance(L[i][0]);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u);}
-function check(){let norm=x=>x.trim().toLowerCase().replace(/[.,?!']/g,'').replace(/\s+/g,' ');let a=norm(document.getElementById('ans').value);let b=norm(L[i][0]);document.getElementById('fb').textContent=a===b?'✅ မှန်တယ်! တော်တယ် ကိုကြီးစိုး':'❌ မှားတယ်။ အမှန်က: '+L[i][0];}
+let list=L,i=0,score=+localStorage.getItem('eg_score')||0;
+function show(){let x=list[i];document.getElementById('lesson').innerHTML='<div class="en">'+x[0]+'</div><div class="my">'+x[1]+'</div><div class="my">အသံထွက်: '+x[2]+'</div>';document.getElementById('q').textContent='"'+x[1]+'" ကို English လို ရေးပါ';document.getElementById('prog').textContent=(i+1)+' / '+list.length;document.getElementById('fill').style.width=((i+1)/list.length*100)+'%';document.getElementById('score').textContent='အမှတ် '+score;}
+function filterCat(){let c=document.getElementById('cat').value;list=c==='all'?L:L.filter(x=>x[3]===c);i=0;show();}
+function next(){i=(i+1)%list.length;show();document.getElementById('fb').textContent='';document.getElementById('ans').value='';}
+function prev(){i=(i-1+list.length)%list.length;show();}
+function speak(){let u=new SpeechSynthesisUtterance(list[i][0]);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u);}
+function check(){let norm=x=>x.trim().toLowerCase().replace(/[.,?!']/g,'').replace(/\s+/g,' ');let a=norm(document.getElementById('ans').value);let b=norm(list[i][0]);if(a===b){score+=10;localStorage.setItem('eg_score',score);document.getElementById('fb').textContent='✅ မှန်တယ်! +10 အမှတ်။ တော်တယ် ကိုကြီးစိုး';}else{document.getElementById('fb').textContent='❌ မှားတယ်။ အမှန်က: '+list[i][0];}show();}
+function showAns(){document.getElementById('fb').textContent='အဖြေ: '+list[i][0];}
+function mic(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;let o=document.getElementById('micout');if(!SR){o.textContent='ဒီ Browser မှာ အသံဖမ်း မရဘူး။ Chrome သုံးကြည့်ပါ။';return}let r=new SR();r.lang='en-US';r.onresult=e=>{o.textContent='ကြားတာ: '+e.results[0][0].transcript+' | အမှန်: '+list[i][0];};r.onerror=()=>o.textContent='အသံ မကြားဘူး၊ ထပ်ပြောကြည့်ပါ';r.start();o.textContent='နားထောင်နေတယ်... ပြောပါ';}
 function saveKey(){let k=document.getElementById('key').value.trim();if(!k){document.getElementById('keymsg').textContent='Key အရင် Paste လုပ်ပါ';return}localStorage.setItem('eg_key',k);document.getElementById('keymsg').textContent='✅ Key သိမ်းပြီးပြီ';}
 async function ask(){let k=document.getElementById('key').value.trim()||localStorage.getItem('eg_key')||'';if(k)localStorage.setItem('eg_key',k);let m=document.getElementById('chat').value.trim();let r=document.getElementById('reply');if(!k){r.textContent='အရင် Gemini API Key ထည့်ပါ';return}r.textContent='စဉ်းစားနေတယ်...';try{let models=['gemini-3.5-flash-lite','gemini-2.5-flash-lite','gemini-2.5-flash'];let res=null;for(let md of models){res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+md+':generateContent?key='+k,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'You are a friendly English speaking teacher for a Myanmar man. Reply in simple English, then Burmese explanation. Correct his mistakes gently. Keep short. He says: '+m}]}]})});if(res.ok)break;}let d=await res.json();r.textContent=d.candidates?.[0]?.content?.parts?.[0]?.text||'အဖြေ မရဘူး၊ Key စစ်ပါ';}catch(e){r.textContent='အင်တာနက် စစ်ပါ';}}
 show();
