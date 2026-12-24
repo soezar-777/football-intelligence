@@ -592,11 +592,11 @@
     </div>
   </section>
 
-  <!-- TAB 5: AI TUTOR (VOICE Q&A PRO) -->
+  <!-- TAB 5: AI TUTOR (100% GEMINI AUDIO + GEMINI TTS) -->
   <section id="tab-ai" class="tab-page">
     <div class="card">
-      <h2>🤖 AI English ဆရာ (Gemini)</h2>
-      <p class="sub-text">Gemini API Key ထည့်ထားရင် ၂၄ နာရီ Voice နဲ့ စာရိုက်ပြီး စကားပြောလေ့ကျင့်လို့ရပါတယ်။ Key ကို မိမိဖုန်းထဲ (localStorage) မှာပဲ သိမ်းထားပါတယ်။</p>
+      <h2>🤖 AI English ဆရာ (Gemini Voice)</h2>
+      <p class="sub-text">Gemini API Key တစ်ခုတည်းနဲ့ <b>မြန်မာ/English အသံဖမ်း → AI စာပြောင်း/အဖြေ → Gemini TTS မြန်မာအသံပြန်ဖတ်</b> အကုန် အလုပ်လုပ်ပါတယ်။ (Browser SpeechRecognition, speechSynthesis, Google Translate TTS လုံးဝ မသုံးပါ။)</p>
       <input id="apiKeyInput" type="password" autocomplete="off" placeholder="Gemini API Key ဒီမှာ Paste လုပ်ပါ">
       <div class="btn-row">
         <button class="btn" onclick="saveApiKey()">Key သိမ်းမယ်</button>
@@ -606,12 +606,12 @@
     </div>
 
     <div class="card">
-      <h2>🎙️ Voice & Text အမေးအဖြေ</h2>
-      <p class="sub-text">မြန်မာလို (သို့) English လို အသံနဲ့ ပြောမေးရင် စာအဖြစ်ပြောင်းပြီး AI ကို တိုက်ရိုက်ပို့ပေးမယ်။ AI အဖြေကိုလည်း အသံအပြည့် (Volume 100%) နဲ့ ပြန်ဖတ်ပြပါမယ်။</p>
+      <h2>🎙️ Gemini Audio အမေးအဖြေ</h2>
+      <p class="sub-text">ခလုတ်နှိပ်ပြီး အသံဖမ်းပါ။ စကားပြောပြီးရင် <b>⏹️ ရပ်ပြီး AI ပို့မယ်</b> ကို ပြန်နှိပ်ပါ။</p>
 
       <div class="btn-row" style="margin-bottom:8px;">
-        <button class="btn" id="micMyBtn" onclick="startAIVoice('my-MM')" style="background:#0284c7;">🎤 မြန်မာလို မေးမယ်</button>
-        <button class="btn amber" id="micEnBtn" onclick="startAIVoice('en-US')">🎤 English လို မေးမယ်</button>
+        <button class="btn" id="recMyBtn" onclick="toggleGeminiRecord('my')" style="background:#0284c7;">🎤 မြန်မာလို အသံဖမ်းမေးမယ်</button>
+        <button class="btn amber" id="recEnBtn" onclick="toggleGeminiRecord('en')">🎤 English လို အသံဖမ်းမေးမယ်</button>
       </div>
       <div class="status-msg" id="aiVoiceStatus" style="color:#93c5fd;margin-bottom:6px;"></div>
 
@@ -620,7 +620,7 @@
       <div style="display:flex;align-items:center;gap:8px;margin:6px 0 8px;font-size:13px;">
         <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
           <input type="checkbox" id="autoSpeakAI" checked style="width:auto;margin:0;">
-          AI အဖြေကို မြန်မာအသံနဲ့ အလိုအလျောက် ဖတ်ပြမယ်
+          AI အဖြေကို Gemini TTS မြန်မာအသံနဲ့ အလိုအလျောက် ဖတ်ပြမယ်
         </label>
       </div>
 
@@ -632,10 +632,10 @@
       <div class="lesson-box" id="aiReplyBox" style="display:none;margin-top:12px;">
         <div id="aiReplyText" style="white-space:pre-wrap;line-height:1.7;font-size:14.5px;"></div>
         <div class="btn-row" style="margin-top:10px;">
-          <button class="speak-mini" onclick="speakAI()" style="flex:1;">🔊 မြန်မာအသံနဲ့ ဖတ်ပြ</button>
-          <button class="speak-mini" onclick="speakAIMixed()" style="flex:1;">🔁 Eng + မြန် ဖတ်ပြ</button>
-          <button class="speak-mini" onclick="copyAIReply()">📋 Copy</button>
+          <button class="speak-mini" onclick="speakAI()" style="flex:1;">🔊 Gemini TTS နဲ့ မြန်မာအသံဖတ်ပြ</button>
+          <button class="speak-mini" onclick="copyAIReply()" style="flex:0 0 auto;">📋 Copy</button>
         </div>
+        <audio id="aiAudioPlayer" controls style="width:100%;margin-top:10px;display:none;"></audio>
         <div id="ttsStatus" class="status-msg" style="font-size:12px;color:var(--muted);"></div>
       </div>
     </div>
@@ -1284,10 +1284,11 @@ function clearDict() {
   searchDict(false);
 }
 
-// ==================== AI TUTOR (VOICE Q&A + MYANMAR TTS FALLBACK) ====================
-let aiRecognition = null;
-let ttsAudioQueue = [];
-let currentAudio = null;
+// ==================== AI TUTOR (100% GEMINI AUDIO + GEMINI TTS) ====================
+let mediaRecorder = null;
+let recordedChunks = [];
+let activeRecLang = null;
+let currentAudioUrl = null;
 
 function saveApiKey() {
   const k = document.getElementById('apiKeyInput').value.trim();
@@ -1310,74 +1311,244 @@ function copyAIReply() {
 }
 
 function stopAllSpeech() {
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
-  ttsAudioQueue = [];
-  if (currentAudio) {
-    try { currentAudio.pause(); currentAudio.currentTime = 0; } catch (e) {}
-    currentAudio = null;
+  const player = document.getElementById('aiAudioPlayer');
+  if (player) {
+    try { player.pause(); player.currentTime = 0; } catch (e) {}
   }
   const ts = document.getElementById('ttsStatus');
   if (ts) ts.textContent = '⏹️ အသံရပ်လိုက်ပါပြီ။';
 }
 
-// Voice Input (Myanmar or English) -> auto send to AI -> auto speak answer
-function startAIVoice(lang) {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function getApiKey() {
+  return (localStorage.getItem('eg_key') || document.getElementById('apiKeyInput').value.trim() || '');
+}
+
+// Convert Blob to base64 (without data:... prefix)
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const res = String(reader.result || '');
+      const idx = res.indexOf(',');
+      resolve(idx >= 0 ? res.slice(idx + 1) : res);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+// Convert raw PCM16 base64 (24kHz mono) from Gemini TTS to playable WAV Blob
+function pcm16Base64ToWavBlob(b64, sampleRate) {
+  const binary = atob(b64);
+  const len = binary.length;
+  const pcmBytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) pcmBytes[i] = binary.charCodeAt(i);
+
+  const numChannels = 1;
+  const bitsPerSample = 16;
+  const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+  const blockAlign = numChannels * (bitsPerSample / 8);
+
+  const buffer = new ArrayBuffer(44 + pcmBytes.length);
+  const view = new DataView(buffer);
+
+  const writeStr = (offset, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+  };
+
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + pcmBytes.length, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, byteRate, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, bitsPerSample, true);
+  writeStr(36, 'data');
+  view.setUint32(40, pcmBytes.length, true);
+
+  new Uint8Array(buffer, 44).set(pcmBytes);
+  return new Blob([buffer], { type: 'audio/wav' });
+}
+
+function resetRecButtons() {
+  const myBtn = document.getElementById('recMyBtn');
+  const enBtn = document.getElementById('recEnBtn');
+  if (myBtn) myBtn.textContent = '🎤 မြန်မာလို အသံဖမ်းမေးမယ်';
+  if (enBtn) enBtn.textContent = '🎤 English လို အသံဖမ်းမေးမယ်';
+  activeRecLang = null;
+}
+
+async function toggleGeminiRecord(langMode) {
   const st = document.getElementById('aiVoiceStatus');
-  if (!SR) {
-    st.textContent = '⚠️ ဒီ Browser မှာ Microphone အသံဖမ်းမရပါ။ Google Chrome သုံးကြည့်ပါ။';
+  const k = getApiKey();
+  if (!k) {
+    alert('အရင် Gemini API Key ထည့်ပါ။');
     return;
   }
-  stopAllSpeech();
-  if (aiRecognition) {
-    try { aiRecognition.abort(); } catch (e) {}
+
+  // If already recording, stop and send to Gemini
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    mediaRecorder.stop();
+    return;
   }
-  const r = new SR();
-  aiRecognition = r;
-  r.lang = lang;
-  r.interimResults = false;
-  r.maxAlternatives = 1;
 
-  const isMy = lang.startsWith('my');
-  st.textContent = isMy
-    ? '🎙️ နားထောင်နေပါတယ်... မြန်မာလို ပြောမေးပါ။'
-    : '🎙️ Listening... English လို ပြောမေးပါ။';
+  stopAllSpeech();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    st.textContent = '⚠️ ဒီ Browser မှာ Microphone အသံဖမ်း (MediaRecorder) မပံ့ပိုးပါ။';
+    return;
+  }
 
-  r.onresult = (e) => {
-    const transcript = (e.results[0][0].transcript || '').trim();
-    if (!transcript) {
-      st.textContent = '⚠️ စာသားမရလိုက်ပါ။ ထပ်ပြောကြည့်ပါ။';
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recordedChunks = [];
+    activeRecLang = langMode;
+
+    let mimeType = '';
+    if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mimeType = 'audio/webm;codecs=opus';
+    else if (MediaRecorder.isTypeSupported('audio/webm')) mimeType = 'audio/webm';
+    else if (MediaRecorder.isTypeSupported('audio/mp4')) mimeType = 'audio/mp4';
+
+    mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const finalMime = (mediaRecorder.mimeType || mimeType || 'audio/webm').split(';')[0];
+      const audioBlob = new Blob(recordedChunks, { type: finalMime });
+      const langUsed = activeRecLang || 'my';
+      resetRecButtons();
+
+      if (audioBlob.size < 300) {
+        st.textContent = '⚠️ အသံဖိုင် တိုလွန်းနေပါတယ်။ ထပ်ပြောကြည့်ပါ။';
+        return;
+      }
+
+      st.textContent = '⏳ အသံကို Gemini API ဆီ ပို့ပြီး စာပြောင်း/အဖြေထုတ်နေပါတယ်...';
+      await sendAudioToGemini(audioBlob, finalMime, langUsed);
+    };
+
+    mediaRecorder.start();
+    const btn = document.getElementById(langMode === 'my' ? 'recMyBtn' : 'recEnBtn');
+    if (btn) btn.textContent = '⏹️ ရပ်ပြီး AI ပို့မယ်';
+    st.textContent = langMode === 'my'
+      ? '🔴 မြန်မာလို အသံဖမ်းနေပါတယ်... ပြောပြီးရင် ခလုတ်ပြန်နှိပ်ပါ။'
+      : '🔴 English လို အသံဖမ်းနေပါတယ်... ပြောပြီးရင် ခလုတ်ပြန်နှိပ်ပါ။';
+  } catch (e) {
+    resetRecButtons();
+    st.textContent = '⚠️ Mic Error: ' + (e.message || 'Microphone ခွင့်ပြုချက် (Allow) ပေးပါ။');
+  }
+}
+
+async function callGeminiTextModels(k, parts) {
+  const models = [
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+    'gemini-2.0-flash'
+  ];
+  let lastErr = '';
+  for (const m of models) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(k)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts }] })
+    });
+    const rawBody = await res.text();
+    if (res.ok) {
+      const data = JSON.parse(rawBody);
+      const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (ans) return { ok: true, text: ans, model: m };
+    } else {
+      let apiMsg = '';
+      try { apiMsg = JSON.parse(rawBody)?.error?.message || ''; } catch (e) {}
+      lastErr = `${m} → Error ${res.status}${apiMsg ? ': ' + apiMsg : ''}`;
+    }
+  }
+  return { ok: false, error: lastErr || 'API Key / Network Error' };
+}
+
+async function sendAudioToGemini(blob, mimeType, langMode) {
+  const k = getApiKey();
+  const st = document.getElementById('aiVoiceStatus');
+  const box = document.getElementById('aiReplyBox');
+  const txt = document.getElementById('aiReplyText');
+  box.style.display = 'block';
+  txt.textContent = '⏳ အသံနားထောင်ပြီး အဖြေထုတ်နေပါတယ်...';
+
+  try {
+    const base64Audio = await blobToBase64(blob);
+    const instruction = langMode === 'my'
+      ? `Listen carefully to the user speaking in Burmese (Myanmar).
+First write what the user said in Myanmar.
+Then act as a friendly English teacher for a Myanmar beginner and reply in this exact format:
+မေးခွန်း (ကြားရတာ): <transcribed Myanmar text>
+English: <natural simple English sentence/word>
+မြန်မာအသံထွက်: <accurate syllable-by-syllable Myanmar phonetics>
+ရှင်းပြချက်: <short clear Myanmar explanation>
+ဥပမာ: <1 short English example sentence> — <Myanmar translation>`
+      : `Listen carefully to the user speaking in English.
+First transcribe what the user said in English.
+Then act as a friendly English teacher for a Myanmar beginner and reply in this exact format:
+မေးခွန်း (ကြားရတာ): <transcribed English text>
+အဓိပ္ပာယ်: <clear Myanmar meaning>
+မြန်မာအသံထွက်: <accurate syllable-by-syllable Myanmar phonetics>
+ရှင်းပြချက်: <short clear Myanmar explanation>
+ဥပမာ: <1 short English example sentence> — <Myanmar translation>`;
+
+    const result = await callGeminiTextModels(k, [
+      { text: instruction },
+      { inlineData: { mimeType: mimeType || 'audio/webm', data: base64Audio } }
+    ]);
+
+    if (!result.ok) {
+      st.textContent = '⚠️ အသံပို့မရပါ။';
+      txt.textContent = '⚠️ Gemini Audio Error:\n' + result.error;
       return;
     }
-    document.getElementById('aiPrompt').value = transcript;
-    st.textContent = (isMy ? '✅ မြန်မာလို ကြားတာ: ' : '✅ English ကြားတာ: ') + '"' + transcript + '" → AI ကို ပို့နေပါတယ်...';
-    askAI(isMy ? 'my' : 'en');
-  };
-  r.onerror = (e) => {
-    st.textContent = '⚠️ Mic Error (' + (e.error || 'unknown') + '): မိုက်ခွင့်ပြုထားလား / အသံပြန်ပြောကြည့်ပါ။';
-  };
-  r.start();
+
+    const ans = result.text;
+    const heardMatch = ans.match(/မေးခွန်း \(ကြားရတာ\):\s*(.+)/);
+    if (heardMatch) document.getElementById('aiPrompt').value = heardMatch[1].trim();
+
+    st.textContent = '✅ အသံနားထောင်ပြီး အဖြေထုတ်ပေးပြီးပါပြီ (' + result.model + ')';
+    lastAIReply = ans;
+    txt.textContent = ans;
+
+    const autoSpeak = document.getElementById('autoSpeakAI');
+    if (autoSpeak && autoSpeak.checked) {
+      await speakAI();
+    }
+  } catch (e) {
+    st.textContent = '⚠️ Network Error';
+    txt.textContent = '⚠️ Network Error: ' + (e.message || 'အင်တာနက် စစ်ကြည့်ပါ။');
+  }
 }
 
 async function askAI(forceMode) {
-  const k = localStorage.getItem('eg_key') || document.getElementById('apiKeyInput').value.trim();
+  const k = getApiKey();
   const prompt = document.getElementById('aiPrompt').value.trim();
   const box = document.getElementById('aiReplyBox');
   const txt = document.getElementById('aiReplyText');
   const ts = document.getElementById('ttsStatus');
   if (!k) { alert('အရင် Gemini API Key ထည့်ပါ။'); return; }
-  if (!prompt) { alert('မေးချင်တာ ရေးပါ (သို့) Microphone နဲ့ ပြောပါ။'); return; }
+  if (!prompt) { alert('မေးချင်တာ ရေးပါ (သို့) Microphone နဲ့ အသံဖမ်းမေးပါ။'); return; }
 
   const isMyQuery = forceMode ? forceMode === 'my' : /[\u1000-\u109F]/.test(prompt);
   const sysInstruction = isMyQuery
     ? `You are a friendly English teacher for a Myanmar beginner. The user asked in Myanmar. Reply briefly and clearly in this exact structure:
 English: <natural simple English sentence/word>
-မြန်မာအသံထွက်: <accurate syllable-by-syllable Myanmar phonetics, double-check each syllable>
+မြန်မာအသံထွက်: <accurate syllable-by-syllable Myanmar phonetics>
 အဓိပ္ပာယ်/ရှင်းပြချက်: <clear Myanmar explanation>
 ဥပမာ: <1 short English example sentence> — <Myanmar translation>`
     : `You are a friendly English teacher for a Myanmar beginner. The user asked in English. Reply briefly and clearly in this exact structure:
 အဓိပ္ပာယ်: <clear Myanmar meaning>
-မြန်မာအသံထွက်: <accurate syllable-by-syllable Myanmar phonetics, double-check each syllable>
+မြန်မာအသံထွက်: <accurate syllable-by-syllable Myanmar phonetics>
 ရှင်းပြချက်: <short practical Myanmar explanation>
 ဥပမာ: <1 short English example sentence> — <Myanmar translation>`;
 
@@ -1385,151 +1556,106 @@ English: <natural simple English sentence/word>
   txt.textContent = '⏳ စဉ်းစားနေပါတယ်...';
   if (ts) ts.textContent = '';
 
-  const models = [
-    'gemini-3.5-flash-lite',
-    'gemini-3.1-flash-lite',
-    'gemini-2.5-flash-lite',
-    'gemini-3.8-flash'
+  try {
+    const result = await callGeminiTextModels(k, [
+      { text: sysInstruction + "\n\nUser says: " + prompt }
+    ]);
+
+    if (!result.ok) {
+      txt.textContent = '⚠️ အဖြေမရပါ။\n' + result.error;
+      return;
+    }
+
+    lastAIReply = result.text;
+    txt.textContent = result.text;
+
+    const autoSpeak = document.getElementById('autoSpeakAI');
+    if (autoSpeak && autoSpeak.checked) {
+      await speakAI();
+    }
+  } catch (e) {
+    txt.textContent = '⚠️ Network Error: ' + (e.message || 'အင်တာနက် စစ်ကြည့်ပါ။');
+  }
+}
+
+// Gemini TTS (100% no browser speechSynthesis, no Google Translate TTS)
+async function speakAI() {
+  const k = getApiKey();
+  const ts = document.getElementById('ttsStatus');
+  const player = document.getElementById('aiAudioPlayer');
+  if (!lastAIReply) return;
+  if (!k) { if (ts) ts.textContent = '⚠️ API Key ထည့်ပါ။'; return; }
+
+  stopAllSpeech();
+  const clean = String(lastAIReply).replace(/[#*>`~_]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 700);
+  if (ts) ts.textContent = '⏳ Gemini TTS မြန်မာအသံ ထုတ်နေပါတယ်...';
+
+  const ttsModels = [
+    'gemini-2.5-flash-preview-tts',
+    'gemini-2.5-pro-preview-tts'
   ];
 
-  try {
-    let data = null;
-    let lastErr = '';
-    for (const m of models) {
+  let lastErr = '';
+  for (const m of ttsModels) {
+    try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(k)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: sysInstruction + "\n\nUser says: " + prompt }] }]
+          contents: [{
+            parts: [{
+              text: 'Read this text aloud clearly and naturally in Myanmar (Burmese) and English: ' + clean
+            }]
+          }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: 'Kore' }
+              }
+            }
+          }
         })
       });
+
       const rawBody = await res.text();
-      if (res.ok) {
-        try { data = JSON.parse(rawBody); } catch (e) { lastErr = m + ': JSON parse error'; }
-        if (data?.candidates?.[0]?.content?.parts?.[0]?.text) break;
-      } else {
+      if (!res.ok) {
         let apiMsg = '';
         try { apiMsg = JSON.parse(rawBody)?.error?.message || ''; } catch (e) {}
         lastErr = `${m} → Error ${res.status}${apiMsg ? ': ' + apiMsg : ''}`;
+        continue;
       }
-    }
 
-    const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!ans) {
-      txt.textContent = '⚠️ အဖြေမရပါ။\n' + (lastErr || 'API Key နဲ့ အင်တာနက် စစ်ကြည့်ပါ။');
+      const data = JSON.parse(rawBody);
+      const inline = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+      if (!inline || !inline.data) {
+        lastErr = `${m} → Audio data မပါလာပါ။`;
+        continue;
+      }
+
+      const mime = inline.mimeType || 'audio/L16;rate=24000';
+      const rateMatch = mime.match(/rate=(\d+)/i);
+      const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+
+      const wavBlob = /wav/i.test(mime)
+        ? new Blob([Uint8Array.from(atob(inline.data), c => c.charCodeAt(0))], { type: 'audio/wav' })
+        : pcm16Base64ToWavBlob(inline.data, sampleRate);
+
+      if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+      currentAudioUrl = URL.createObjectURL(wavBlob);
+
+      player.style.display = 'block';
+      player.src = currentAudioUrl;
+      player.volume = 1.0;
+      await player.play();
+      if (ts) ts.textContent = '✅ Gemini TTS အသံထွက်နေပါပြီ (' + m + ')';
       return;
-    }
-
-    lastAIReply = ans;
-    txt.textContent = ans;
-
-    const autoSpeak = document.getElementById('autoSpeakAI');
-    if (autoSpeak && autoSpeak.checked) {
-      speakAI();
-    }
-  } catch (e) {
-    txt.textContent = '⚠️ Network Error: ' + (e.message || 'အင်တာနက်/VPN ချိတ်ဆက်မှု စစ်ကြည့်ပါ။');
-  }
-}
-
-// Split long text into chunks for Google Translate TTS (max ~170 chars)
-function splitTTSChunks(text, maxLen) {
-  const clean = String(text || '').replace(/[#*>`~_]/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!clean) return [];
-  const parts = clean.split(/(?<=[။။.!?\n,;])|\s+/);
-  const chunks = [];
-  let cur = '';
-  for (const p of parts) {
-    if ((cur + ' ' + p).trim().length <= maxLen) {
-      cur = (cur + ' ' + p).trim();
-    } else {
-      if (cur) chunks.push(cur);
-      cur = p.slice(0, maxLen);
+    } catch (e) {
+      lastErr = `${m} → ${e.message || 'Network/Playback Error'}`;
     }
   }
-  if (cur) chunks.push(cur);
-  return chunks;
-}
 
-function playFallbackAudioQueue(chunks, lang, statusEl) {
-  if (!chunks.length) {
-    if (statusEl) statusEl.textContent = '✅ ဖတ်ပြပြီးပါပြီ။';
-    return;
-  }
-  const chunk = chunks.shift();
-  const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(lang)}&q=${encodeURIComponent(chunk)}`;
-  const a = new Audio(url);
-  a.volume = 1.0;
-  currentAudio = a;
-  if (statusEl) statusEl.textContent = '🔊 မြန်မာအသံ (Online TTS fallback) နဲ့ ဖတ်ပြနေပါတယ်...';
-  a.onended = () => {
-    if (ttsAudioQueue.length) playFallbackAudioQueue(ttsAudioQueue, lang, statusEl);
-    else if (statusEl) statusEl.textContent = '✅ ဖတ်ပြပြီးပါပြီ။';
-  };
-  a.onerror = () => {
-    // Secondary fallback: browser speechSynthesis even if my-MM voice missing
-    if (statusEl) statusEl.textContent = '⚠️ Online TTS မရလို့ Browser အသံနဲ့ ပြောင်းဖတ်နေပါတယ်...';
-    if ('speechSynthesis' in window) {
-      const u = new SpeechSynthesisUtterance(chunk);
-      u.lang = lang === 'my' ? 'my-MM' : 'en-US';
-      u.volume = 1.0;
-      u.rate = 0.92;
-      if (speechSynthesis.paused) speechSynthesis.resume();
-      speechSynthesis.speak(u);
-    }
-  };
-  a.play().catch(() => {
-    if (statusEl) statusEl.textContent = '⚠️ အသံအလိုအလျောက်ဖွင့်မရပါ။ "🔊 မြန်မာအသံနဲ့ ဖတ်ပြ" ခလုတ်ကို နှိပ်ပါ။';
-  });
-}
-
-function speakMyanmarText(text) {
-  stopAllSpeech();
-  const ts = document.getElementById('ttsStatus');
-  const clean = String(text || '').replace(/[#*>`~_]/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!clean) return;
-
-  const voices = ('speechSynthesis' in window) ? speechSynthesis.getVoices() : [];
-  const myVoice = voices.find(x => x.lang && x.lang.toLowerCase().startsWith('my'));
-
-  if (myVoice && 'speechSynthesis' in window) {
-    const u = new SpeechSynthesisUtterance(clean.slice(0, 600));
-    u.lang = 'my-MM';
-    u.voice = myVoice;
-    u.volume = 1.0;
-    u.rate = 0.92;
-    u.pitch = 1.0;
-    if (speechSynthesis.paused) speechSynthesis.resume();
-    if (ts) ts.textContent = '🔊 မြန်မာအသံ (Native my-MM Voice) နဲ့ ဖတ်ပြနေပါတယ်...';
-    u.onend = () => { if (ts) ts.textContent = '✅ ဖတ်ပြပြီးပါပြီ။'; };
-    speechSynthesis.speak(u);
-  } else {
-    // Fallback when my-MM native voice is not installed on phone/browser
-    ttsAudioQueue = splitTTSChunks(clean.slice(0, 600), 150);
-    playFallbackAudioQueue(ttsAudioQueue, 'my', ts);
-  }
-}
-
-function speakAI() {
-  if (!lastAIReply) return;
-  speakMyanmarText(lastAIReply);
-}
-
-function speakAIMixed() {
-  if (!lastAIReply) return;
-  const engLine = lastAIReply.match(/English:\s*(.+)/i)?.[1] || lastAIReply.match(/[A-Za-z][A-Za-z0-9\s,'".!?-]{4,}/)?.[0] || '';
-  if (engLine && 'speechSynthesis' in window) {
-    stopAllSpeech();
-    const u = new SpeechSynthesisUtterance(engLine.trim());
-    u.lang = state.accent || 'en-US';
-    u.volume = 1.0;
-    u.rate = 0.88;
-    u.onend = () => speakMyanmarText(lastAIReply);
-    if (speechSynthesis.paused) speechSynthesis.resume();
-    speechSynthesis.speak(u);
-  } else {
-    speakMyanmarText(lastAIReply);
-  }
+  if (ts) ts.textContent = '⚠️ Gemini TTS Error:\n' + (lastErr || 'အသံထုတ်မရပါ။ API Key စစ်ပါ။');
 }
 
 init();
