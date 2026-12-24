@@ -592,11 +592,11 @@
     </div>
   </section>
 
-  <!-- TAB 5: AI TUTOR -->
+  <!-- TAB 5: AI TUTOR (VOICE Q&A PRO) -->
   <section id="tab-ai" class="tab-page">
     <div class="card">
       <h2>🤖 AI English ဆရာ (Gemini)</h2>
-      <p class="sub-text">Gemini API Key ထည့်ထားရင် ၂၄ နာရီ စကားပြောလေ့ကျင့်လို့ရပါတယ်။ Key ကို မိမိဖုန်းထဲ  မှာပဲ သိမ်းထားပါတယ်။</p>
+      <p class="sub-text">Gemini API Key ထည့်ထားရင် ၂၄ နာရီ Voice နဲ့ စာရိုက်ပြီး စကားပြောလေ့ကျင့်လို့ရပါတယ်။ Key ကို မိမိဖုန်းထဲ (localStorage) မှာပဲ သိမ်းထားပါတယ်။</p>
       <input id="apiKeyInput" type="password" autocomplete="off" placeholder="Gemini API Key ဒီမှာ Paste လုပ်ပါ">
       <div class="btn-row">
         <button class="btn" onclick="saveApiKey()">Key သိမ်းမယ်</button>
@@ -606,12 +606,37 @@
     </div>
 
     <div class="card">
-      <h2>💬 AI နဲ့ စကားပြောမယ်</h2>
-      <textarea id="aiPrompt" rows="3" placeholder="ဥပမာ: 'I go to market yesterday' မှန်လား? ဒါမှမဟုတ် English လို မိတ်ဆက်နည်း သင်ပေးပါ"></textarea>
-      <button class="btn green" onclick="askAI()" style="width:100%;">မေးမယ်</button>
+      <h2>🎙️ Voice & Text အမေးအဖြေ</h2>
+      <p class="sub-text">မြန်မာလို (သို့) English လို အသံနဲ့ ပြောမေးရင် စာအဖြစ်ပြောင်းပြီး AI ကို တိုက်ရိုက်ပို့ပေးမယ်။ AI အဖြေကိုလည်း အသံအပြည့် (Volume 100%) နဲ့ ပြန်ဖတ်ပြပါမယ်။</p>
+
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button class="btn" id="micMyBtn" onclick="startAIVoice('my-MM')" style="background:#0284c7;">🎤 မြန်မာလို မေးမယ်</button>
+        <button class="btn amber" id="micEnBtn" onclick="startAIVoice('en-US')">🎤 English လို မေးမယ်</button>
+      </div>
+      <div class="status-msg" id="aiVoiceStatus" style="color:#93c5fd;margin-bottom:6px;"></div>
+
+      <textarea id="aiPrompt" rows="3" placeholder="ဥပမာ: 'I go to market yesterday' မှန်လား? / 'Take off' က ဘာအဓိပ္ပာယ်လဲ? / 'ကျေးဇူးပြုပြီး စောင့်ပါ' ကို English လို ဘယ်လိုပြောမလဲ?"></textarea>
+
+      <div style="display:flex;align-items:center;gap:8px;margin:6px 0 8px;font-size:13px;">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="autoSpeakAI" checked style="width:auto;margin:0;">
+          AI အဖြေကို မြန်မာအသံနဲ့ အလိုအလျောက် ဖတ်ပြမယ်
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn green" onclick="askAI()">📤 မေးမယ်</button>
+        <button class="btn gray" onclick="stopAllSpeech()" style="flex:0 0 auto;">⏹️ အသံရပ်</button>
+      </div>
+
       <div class="lesson-box" id="aiReplyBox" style="display:none;margin-top:12px;">
-        <div id="aiReplyText" style="white-space:pre-wrap;line-height:1.65;font-size:14px;"></div>
-        <button class="speak-mini" style="margin-top:10px;" onclick="speakAI()">🔊 AI အဖြေနားထောင်</button>
+        <div id="aiReplyText" style="white-space:pre-wrap;line-height:1.7;font-size:14.5px;"></div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="speak-mini" onclick="speakAI()" style="flex:1;">🔊 မြန်မာအသံနဲ့ ဖတ်ပြ</button>
+          <button class="speak-mini" onclick="speakAIMixed()" style="flex:1;">🔁 Eng + မြန် ဖတ်ပြ</button>
+          <button class="speak-mini" onclick="copyAIReply()">📋 Copy</button>
+        </div>
+        <div id="ttsStatus" class="status-msg" style="font-size:12px;color:var(--muted);"></div>
       </div>
     </div>
   </section>
@@ -1259,7 +1284,11 @@ function clearDict() {
   searchDict(false);
 }
 
-// ==================== AI TUTOR ====================
+// ==================== AI TUTOR (VOICE Q&A + MYANMAR TTS FALLBACK) ====================
+let aiRecognition = null;
+let ttsAudioQueue = [];
+let currentAudio = null;
+
 function saveApiKey() {
   const k = document.getElementById('apiKeyInput').value.trim();
   if (!k) { document.getElementById('keyStatus').textContent = '⚠️ Key အရင် Paste လုပ်ပါ။'; return; }
@@ -1273,46 +1302,234 @@ function clearApiKey() {
   document.getElementById('keyStatus').textContent = '🗑️ Key ဖျက်လိုက်ပါပြီ။';
 }
 
-async function askAI() {
+function copyAIReply() {
+  if (!lastAIReply) return;
+  if (navigator.clipboard) navigator.clipboard.writeText(lastAIReply).catch(() => {});
+  const ts = document.getElementById('ttsStatus');
+  if (ts) ts.textContent = '📋 Copy ကူးပြီးပါပြီ။';
+}
+
+function stopAllSpeech() {
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  ttsAudioQueue = [];
+  if (currentAudio) {
+    try { currentAudio.pause(); currentAudio.currentTime = 0; } catch (e) {}
+    currentAudio = null;
+  }
+  const ts = document.getElementById('ttsStatus');
+  if (ts) ts.textContent = '⏹️ အသံရပ်လိုက်ပါပြီ။';
+}
+
+// Voice Input (Myanmar or English) -> auto send to AI -> auto speak answer
+function startAIVoice(lang) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const st = document.getElementById('aiVoiceStatus');
+  if (!SR) {
+    st.textContent = '⚠️ ဒီ Browser မှာ Microphone အသံဖမ်းမရပါ။ Google Chrome သုံးကြည့်ပါ။';
+    return;
+  }
+  stopAllSpeech();
+  if (aiRecognition) {
+    try { aiRecognition.abort(); } catch (e) {}
+  }
+  const r = new SR();
+  aiRecognition = r;
+  r.lang = lang;
+  r.interimResults = false;
+  r.maxAlternatives = 1;
+
+  const isMy = lang.startsWith('my');
+  st.textContent = isMy
+    ? '🎙️ နားထောင်နေပါတယ်... မြန်မာလို ပြောမေးပါ။'
+    : '🎙️ Listening... English လို ပြောမေးပါ။';
+
+  r.onresult = (e) => {
+    const transcript = (e.results[0][0].transcript || '').trim();
+    if (!transcript) {
+      st.textContent = '⚠️ စာသားမရလိုက်ပါ။ ထပ်ပြောကြည့်ပါ။';
+      return;
+    }
+    document.getElementById('aiPrompt').value = transcript;
+    st.textContent = (isMy ? '✅ မြန်မာလို ကြားတာ: ' : '✅ English ကြားတာ: ') + '"' + transcript + '" → AI ကို ပို့နေပါတယ်...';
+    askAI(isMy ? 'my' : 'en');
+  };
+  r.onerror = (e) => {
+    st.textContent = '⚠️ Mic Error (' + (e.error || 'unknown') + '): မိုက်ခွင့်ပြုထားလား / အသံပြန်ပြောကြည့်ပါ။';
+  };
+  r.start();
+}
+
+async function askAI(forceMode) {
   const k = localStorage.getItem('eg_key') || document.getElementById('apiKeyInput').value.trim();
   const prompt = document.getElementById('aiPrompt').value.trim();
   const box = document.getElementById('aiReplyBox');
   const txt = document.getElementById('aiReplyText');
+  const ts = document.getElementById('ttsStatus');
   if (!k) { alert('အရင် Gemini API Key ထည့်ပါ။'); return; }
-  if (!prompt) { alert('မေးချင်တာ ရေးပါ။'); return; }
+  if (!prompt) { alert('မေးချင်တာ ရေးပါ (သို့) Microphone နဲ့ ပြောပါ။'); return; }
+
+  const isMyQuery = forceMode ? forceMode === 'my' : /[\u1000-\u109F]/.test(prompt);
+  const sysInstruction = isMyQuery
+    ? `You are a friendly English teacher for a Myanmar beginner. The user asked in Myanmar. Reply briefly and clearly in this exact structure:
+English: <natural simple English sentence/word>
+မြန်မာအသံထွက်: <accurate syllable-by-syllable Myanmar phonetics, double-check each syllable>
+အဓိပ္ပာယ်/ရှင်းပြချက်: <clear Myanmar explanation>
+ဥပမာ: <1 short English example sentence> — <Myanmar translation>`
+    : `You are a friendly English teacher for a Myanmar beginner. The user asked in English. Reply briefly and clearly in this exact structure:
+အဓိပ္ပာယ်: <clear Myanmar meaning>
+မြန်မာအသံထွက်: <accurate syllable-by-syllable Myanmar phonetics, double-check each syllable>
+ရှင်းပြချက်: <short practical Myanmar explanation>
+ဥပမာ: <1 short English example sentence> — <Myanmar translation>`;
 
   box.style.display = 'block';
   txt.textContent = '⏳ စဉ်းစားနေပါတယ်...';
-  const models = ['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-2.5-flash-lite','gemini-3.8-flash','gemini-3.6-flash','gemini-2.5-flash'];
+  if (ts) ts.textContent = '';
+
+  const models = [
+    'gemini-3.5-flash-lite',
+    'gemini-3.1-flash-lite',
+    'gemini-2.5-flash-lite',
+    'gemini-3.8-flash'
+  ];
+
   try {
     let data = null;
+    let lastErr = '';
     for (const m of models) {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(k)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: "You are a friendly English teacher for a Myanmar beginner. Reply clearly with: 1) Simple English example, 2) Burmese explanation, 3) Accurate Burmese pronunciation guide using correct Myanmar phonetics, double-check each syllable. Keep it short and practical.\n\nUser says: " + prompt }] }]
+          contents: [{ parts: [{ text: sysInstruction + "\n\nUser says: " + prompt }] }]
         })
       });
-      if (res.ok) { data = await res.json(); break; } else { let e=await res.text(); txt.textContent='Error '+res.status+': '+e.slice(0,300); }
+      const rawBody = await res.text();
+      if (res.ok) {
+        try { data = JSON.parse(rawBody); } catch (e) { lastErr = m + ': JSON parse error'; }
+        if (data?.candidates?.[0]?.content?.parts?.[0]?.text) break;
+      } else {
+        let apiMsg = '';
+        try { apiMsg = JSON.parse(rawBody)?.error?.message || ''; } catch (e) {}
+        lastErr = `${m} → Error ${res.status}${apiMsg ? ': ' + apiMsg : ''}`;
+      }
     }
-    const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'အဖြေမရပါ။ API Key နဲ့ အင်တာနက် စစ်ကြည့်ပါ။';
+
+    const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!ans) {
+      txt.textContent = '⚠️ အဖြေမရပါ။\n' + (lastErr || 'API Key နဲ့ အင်တာနက် စစ်ကြည့်ပါ။');
+      return;
+    }
+
     lastAIReply = ans;
     txt.textContent = ans;
+
+    const autoSpeak = document.getElementById('autoSpeakAI');
+    if (autoSpeak && autoSpeak.checked) {
+      speakAI();
+    }
   } catch (e) {
-    txt.textContent = '⚠️ အင်တာနက် ချိတ်ဆက်မှု စစ်ကြည့်ပါ။';
+    txt.textContent = '⚠️ Network Error: ' + (e.message || 'အင်တာနက်/VPN ချိတ်ဆက်မှု စစ်ကြည့်ပါ။');
+  }
+}
+
+// Split long text into chunks for Google Translate TTS (max ~170 chars)
+function splitTTSChunks(text, maxLen) {
+  const clean = String(text || '').replace(/[#*>`~_]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  const parts = clean.split(/(?<=[။။.!?\n,;])|\s+/);
+  const chunks = [];
+  let cur = '';
+  for (const p of parts) {
+    if ((cur + ' ' + p).trim().length <= maxLen) {
+      cur = (cur + ' ' + p).trim();
+    } else {
+      if (cur) chunks.push(cur);
+      cur = p.slice(0, maxLen);
+    }
+  }
+  if (cur) chunks.push(cur);
+  return chunks;
+}
+
+function playFallbackAudioQueue(chunks, lang, statusEl) {
+  if (!chunks.length) {
+    if (statusEl) statusEl.textContent = '✅ ဖတ်ပြပြီးပါပြီ။';
+    return;
+  }
+  const chunk = chunks.shift();
+  const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(lang)}&q=${encodeURIComponent(chunk)}`;
+  const a = new Audio(url);
+  a.volume = 1.0;
+  currentAudio = a;
+  if (statusEl) statusEl.textContent = '🔊 မြန်မာအသံ (Online TTS fallback) နဲ့ ဖတ်ပြနေပါတယ်...';
+  a.onended = () => {
+    if (ttsAudioQueue.length) playFallbackAudioQueue(ttsAudioQueue, lang, statusEl);
+    else if (statusEl) statusEl.textContent = '✅ ဖတ်ပြပြီးပါပြီ။';
+  };
+  a.onerror = () => {
+    // Secondary fallback: browser speechSynthesis even if my-MM voice missing
+    if (statusEl) statusEl.textContent = '⚠️ Online TTS မရလို့ Browser အသံနဲ့ ပြောင်းဖတ်နေပါတယ်...';
+    if ('speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance(chunk);
+      u.lang = lang === 'my' ? 'my-MM' : 'en-US';
+      u.volume = 1.0;
+      u.rate = 0.92;
+      if (speechSynthesis.paused) speechSynthesis.resume();
+      speechSynthesis.speak(u);
+    }
+  };
+  a.play().catch(() => {
+    if (statusEl) statusEl.textContent = '⚠️ အသံအလိုအလျောက်ဖွင့်မရပါ။ "🔊 မြန်မာအသံနဲ့ ဖတ်ပြ" ခလုတ်ကို နှိပ်ပါ။';
+  });
+}
+
+function speakMyanmarText(text) {
+  stopAllSpeech();
+  const ts = document.getElementById('ttsStatus');
+  const clean = String(text || '').replace(/[#*>`~_]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!clean) return;
+
+  const voices = ('speechSynthesis' in window) ? speechSynthesis.getVoices() : [];
+  const myVoice = voices.find(x => x.lang && x.lang.toLowerCase().startsWith('my'));
+
+  if (myVoice && 'speechSynthesis' in window) {
+    const u = new SpeechSynthesisUtterance(clean.slice(0, 600));
+    u.lang = 'my-MM';
+    u.voice = myVoice;
+    u.volume = 1.0;
+    u.rate = 0.92;
+    u.pitch = 1.0;
+    if (speechSynthesis.paused) speechSynthesis.resume();
+    if (ts) ts.textContent = '🔊 မြန်မာအသံ (Native my-MM Voice) နဲ့ ဖတ်ပြနေပါတယ်...';
+    u.onend = () => { if (ts) ts.textContent = '✅ ဖတ်ပြပြီးပါပြီ။'; };
+    speechSynthesis.speak(u);
+  } else {
+    // Fallback when my-MM native voice is not installed on phone/browser
+    ttsAudioQueue = splitTTSChunks(clean.slice(0, 600), 150);
+    playFallbackAudioQueue(ttsAudioQueue, 'my', ts);
   }
 }
 
 function speakAI() {
   if (!lastAIReply) return;
-  speechSynthesis.cancel();
-  const clean = lastAIReply.replace(/[#*>`_-]/g,'').slice(0,500);
-  const u = new SpeechSynthesisUtterance(clean);
-  u.lang='my-MM'; u.volume=1.0; u.rate=0.9;
-  const v=speechSynthesis.getVoices().find(x=>x.lang.startsWith('my'));
-  if(v) u.voice=v;
-  speechSynthesis.resume(); speechSynthesis.speak(u);
+  speakMyanmarText(lastAIReply);
+}
+
+function speakAIMixed() {
+  if (!lastAIReply) return;
+  const engLine = lastAIReply.match(/English:\s*(.+)/i)?.[1] || lastAIReply.match(/[A-Za-z][A-Za-z0-9\s,'".!?-]{4,}/)?.[0] || '';
+  if (engLine && 'speechSynthesis' in window) {
+    stopAllSpeech();
+    const u = new SpeechSynthesisUtterance(engLine.trim());
+    u.lang = state.accent || 'en-US';
+    u.volume = 1.0;
+    u.rate = 0.88;
+    u.onend = () => speakMyanmarText(lastAIReply);
+    if (speechSynthesis.paused) speechSynthesis.resume();
+    speechSynthesis.speak(u);
+  } else {
+    speakMyanmarText(lastAIReply);
+  }
 }
 
 init();
