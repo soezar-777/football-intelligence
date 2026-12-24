@@ -822,7 +822,7 @@ function speakText(text, customRate) {
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = state.accent;
-  u.rate = customRate || state.speed;
+  u.rate = customRate || state.speed; u.volume=1.0; u.pitch=1.0; speechSynthesis.resume();
   const voices = speechSynthesis.getVoices();
   const preferred = voices.find(v => v.lang === state.accent && /Google|Natural|Samantha|Daniel/i.test(v.name))
                  || voices.find(v => v.lang.startsWith(state.accent.slice(0,2)));
@@ -1291,7 +1291,7 @@ async function askAI() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: "You are a friendly English teacher for a Myanmar beginner. Reply clearly with: 1) Simple English example, 2) Burmese explanation, 3) Easy Burmese pronunciation guide if helpful. Keep it short and practical.\n\nUser says: " + prompt }] }]
+          contents: [{ parts: [{ text: "You are a friendly English teacher for a Myanmar beginner. Reply clearly with: 1) Simple English example, 2) Burmese explanation, 3) Accurate Burmese pronunciation guide using correct Myanmar phonetics, double-check each syllable. Keep it short and practical.\n\nUser says: " + prompt }] }]
         })
       });
       if (res.ok) { data = await res.json(); break; } else { let e=await res.text(); txt.textContent='Error '+res.status+': '+e.slice(0,300); }
