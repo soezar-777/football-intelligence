@@ -1305,7 +1305,14 @@ async function askAI() {
 }
 
 function speakAI() {
-  if (lastAIReply) speakText(lastAIReply.slice(0, 220));
+  if (!lastAIReply) return;
+  speechSynthesis.cancel();
+  const clean = lastAIReply.replace(/[#*>`_-]/g,'').slice(0,500);
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang='my-MM'; u.volume=1.0; u.rate=0.9;
+  const v=speechSynthesis.getVoices().find(x=>x.lang.startsWith('my'));
+  if(v) u.voice=v;
+  speechSynthesis.resume(); speechSynthesis.speak(u);
 }
 
 init();
