@@ -1,4 +1,4 @@
-const CACHE_NAME = 'english-guide-pro-v13';
+const CACHE_NAME = 'english-guide-pro-v14';
 const CORE_ASSETS = [
   './',
   './index.html',
