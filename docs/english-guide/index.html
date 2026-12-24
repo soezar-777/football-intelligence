@@ -596,7 +596,7 @@
   <section id="tab-ai" class="tab-page">
     <div class="card">
       <h2>🤖 AI English ဆရာ (Gemini)</h2>
-      <p class="sub-text">Gemini API Key ထည့်ထားရင် ၂၄ နာရီ စကားပြောလေ့ကျင့်လို့ရပါတယ်။ Key ကို မိမိဖုန်းထဲ (`localStorage`) မှာပဲ သိမ်းထားပါတယ်။</p>
+      <p class="sub-text">Gemini API Key ထည့်ထားရင် ၂၄ နာရီ စကားပြောလေ့ကျင့်လို့ရပါတယ်။ Key ကို မိမိဖုန်းထဲ  မှာပဲ သိမ်းထားပါတယ်။</p>
       <input id="apiKeyInput" type="password" autocomplete="off" placeholder="Gemini API Key ဒီမှာ Paste လုပ်ပါ">
       <div class="btn-row">
         <button class="btn" onclick="saveApiKey()">Key သိမ်းမယ်</button>
@@ -1283,7 +1283,7 @@ async function askAI() {
 
   box.style.display = 'block';
   txt.textContent = '⏳ စဉ်းစားနေပါတယ်...';
-  const models = ['gemini-3.5-flash-lite','gemini-3.6-flash','gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+  const models = ['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.0-flash','gemini-3.5-flash-lite'];
   try {
     let data = null;
     for (const m of models) {
@@ -1294,7 +1294,7 @@ async function askAI() {
           contents: [{ parts: [{ text: "You are a friendly English teacher for a Myanmar beginner. Reply clearly with: 1) Simple English example, 2) Burmese explanation, 3) Easy Burmese pronunciation guide if helpful. Keep it short and practical.\n\nUser says: " + prompt }] }]
         })
       });
-      if (res.ok) { data = await res.json(); break; }
+      if (res.ok) { data = await res.json(); break; } else { let e=await res.text(); txt.textContent='Error '+res.status+': '+e.slice(0,300); }
     }
     const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'အဖြေမရပါ။ API Key နဲ့ အင်တာနက် စစ်ကြည့်ပါ။';
     lastAIReply = ans;
