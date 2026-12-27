@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1033">
+<title>Video Compressor — ဗီဒီယို ချုံ့ရန်</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,"Noto Sans Myanmar",sans-serif;background:linear-gradient(160deg,#160b2e 0%,#241047 45%,#06333a 100%);color:#fff;min-height:100dvh;padding:20px 16px 40px}
+  .wrap{max-width:480px;margin:0 auto}
+  h1{font-size:26px;margin:6px 0 2px;text-align:center}
+  .sub{text-align:center;color:#c9c2e8;font-size:14px;margin-bottom:20px}
+  .pick{display:block;border:2px dashed #8b7fd4;border-radius:20px;padding:34px 16px;text-align:center;background:rgba(255,255,255,.06);cursor:pointer}
+  .pick:active{background:rgba(255,255,255,.12)}
+  .pick .icon{font-size:46px;line-height:1}
+  .pick .big{font-size:18px;font-weight:700;margin-top:10px}
+  .pick .small{color:#c9c2e8;font-size:13px;margin-top:4px}
+  input[type=file]{display:none}
+  .card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:14px;margin-top:16px}
+  video{width:100%;max-height:300px;border-radius:12px;background:#000;display:block}
+  .meta{font-size:14px;line-height:1.7;margin-top:10px;color:#e8e4ff;word-break:break-all}
+  .meta b{color:#fff}
+  .sizes{display:flex;gap:10px;margin-top:16px}
+  .size{flex:1;border:2px solid rgba(255,255,255,.18);border-radius:16px;padding:12px 6px;text-align:center;background:rgba(255,255,255,.05);cursor:pointer;color:#fff;font-family:inherit}
+  .size .t{font-size:16px;font-weight:700}
+  .size .d{font-size:12px;color:#c9c2e8;margin-top:3px;line-height:1.5}
+  .size.sel{border-color:#2ee6c8;background:rgba(46,230,200,.14)}
+  .btn{display:block;width:100%;border:0;border-radius:16px;padding:17px;font-size:18px;font-weight:800;font-family:inherit;cursor:pointer;margin-top:18px;color:#fff;background:linear-gradient(90deg,#7c3aed,#06b6a4)}
+  .btn:disabled{opacity:.45}
+  .btn.ghost{background:rgba(255,255,255,.12);font-size:16px;padding:14px}
+  .barwrap{background:rgba(255,255,255,.14);border-radius:99px;height:16px;overflow:hidden;margin-top:16px;display:none}
+  .bar{height:100%;width:0%;background:linear-gradient(90deg,#a855f7,#2ee6c8);border-radius:99px;transition:width .3s}
+  .status{text-align:center;font-size:15px;margin-top:12px;min-height:22px;line-height:1.6}
+  .warn{background:rgba(255,190,60,.14);border:1px solid rgba(255,190,60,.45);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.7;margin-top:16px}
+  .result{display:none;text-align:center}
+  .result .big{font-size:20px;font-weight:800;color:#2ee6c8}
+  a.dl{text-decoration:none}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎬 Video Compressor</h1>
+  <div class="sub">ဗီဒီယို file size ချုံ့ရန် • Offline ရတယ် • ကြော်ငြာ မရှိဘူး</div>
+
+  <label class="pick" id="pickBox">
+    <div class="icon">📹</div>
+    <div class="big">Video ရွေးရန် နှိပ်ပါ</div>
+    <div class="small">Tap to select video — ဖုန်းထဲက video ကို ရွေးပါ</div>
+    <input type="file" id="file" accept="video/*">
+  </label>
+
+  <div class="card hidden" id="infoCard">
+    <video id="preview" controls playsinline preload="metadata"></video>
+    <div class="meta" id="meta"></div>
+  </div>
+
+  <div class="sizes" id="sizes">
+    <button class="size" data-k="small"><div class="t">သေး</div><div class="d">Small • 480p<br><span id="est-small">—</span></div></button>
+    <button class="size sel" data-k="medium"><div class="t">အလတ်</div><div class="d">Medium • 720p<br><span id="est-medium">—</span></div></button>
+    <button class="size" data-k="clear"><div class="t">ကြည်</div><div class="d">Clear • 1080p<br><span id="est-clear">—</span></div></button>
+  </div>
+
+  <div class="warn hidden" id="sizeWarn"></div>
+
+  <button class="btn" id="go" disabled>🗜️ ချုံ့မယ် (Compress)</button>
+  <button class="btn ghost hidden" id="cancel">✖ ရပ်မယ် (Cancel)</button>
+
+  <div class="barwrap" id="barwrap"><div class="bar" id="bar"></div></div>
+  <div class="status" id="status">အရင် video တစ်ခု ရွေးပါ</div>
+
+  <div class="card result" id="result">
+    <div class="big">✅ ပြီးပြီ!</div>
+    <div class="meta" id="resultMeta"></div>
+    <a class="btn dl" id="dl" download>⬇️ Download သိမ်းမယ်</a>
+    <button class="btn ghost hidden" id="share">📤 Share ပို့မယ်</button>
+  </div>
+
+  <div class="warn">
+    ⚠️ <b>သိထားရန်</b> — ချုံ့တာက video ပြန်ဖွင့်ပြီး ရိုက်ယူတဲ့နည်းမို့ <b>video ကြာချိန်လောက် အချိန်ယူတယ်</b> (ဥပမာ ၁ မိနစ် video = ၁ မိနစ်ခန့်)။
+    ချုံ့နေတုန်း <b>မျက်နှာပြင် မပိတ်ပါနဲ့၊ တခြား app မပြောင်းပါနဲ့</b>။
+    Video က ဖုန်းထဲမှာပဲ ရှိတယ်၊ အင်တာနက်ပေါ် မတင်ဘူး။
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const PRESETS = {
+  small:  {cap:480,  vbps:600000,  abps:96000},
+  medium: {cap:720,  vbps:1500000, abps:128000},
+  clear:  {cap:1080, vbps:3500000, abps:128000}
+};
+let sel = "medium", srcFile = null, srcURL = null;
+let meta = {w:0,h:0,dur:0};
+let job = null; // active compression state
+
+function fmtMB(b){ return (b/1048576).toFixed(b<10485760?2:1) + " MB"; }
+function fmtDur(s){ s=Math.round(s); const m=Math.floor(s/60), r=s%60; return m>0 ? m+" မိနစ် "+r+" စက္ကန့်" : r+" စက္ကန့်"; }
+function targetDims(cap){
+  const {w,h} = meta; if(!w||!h) return {w:0,h:0};
+  const short = Math.min(w,h);
+  const scale = Math.min(1, cap/short);
+  const even = n => Math.max(2, Math.round(n*scale/2)*2);
+  return {w:even(w), h:even(h)};
+}
+function estimate(k){
+  const p = PRESETS[k];
+  return Math.round((p.vbps+p.abps)*meta.dur/8);
+}
+function refreshEstimates(){
+  for(const k in PRESETS){
+    $("est-"+k).textContent = meta.dur ? "≈ "+fmtMB(estimate(k)) : "—";
+  }
+}
+function setStatus(t){ $("status").textContent = t; }
+function refreshWarn(){
+  const w = $("sizeWarn");
+  if(srcFile && meta.dur && estimate(sel) >= srcFile.size){
+    w.textContent = "⚠️ ဒီအရွယ်အစားနဲ့ဆို မူရင်း ("+fmtMB(srcFile.size)+") ထက် မသေးနိုင်ဘူး။ “သေး” ကို ရွေးပါ။";
+    w.classList.remove("hidden");
+  }else{
+    w.classList.add("hidden");
+  }
+}
+
+$("sizes").addEventListener("click", e=>{
+  const b = e.target.closest(".size"); if(!b) return;
+  sel = b.dataset.k;
+  document.querySelectorAll(".size").forEach(x=>x.classList.toggle("sel", x===b));
+  refreshWarn();
+});
+
+$("file").addEventListener("change", ()=>{
+  const f = $("file").files[0]; if(!f) return;
+  srcFile = f;
+  if(srcURL) URL.revokeObjectURL(srcURL);
+  srcURL = URL.createObjectURL(f);
+  const v = $("preview");
+  v.src = srcURL;
+  $("result").style.display = "none";
+  setStatus("Video ဖတ်နေတယ်…");
+  v.onloadedmetadata = async ()=>{
+    if(!isFinite(v.duration)){ // some webm report Infinity
+      await new Promise(r=>{ v.ontimeupdate=()=>{v.ontimeupdate=null;r();}; v.currentTime=1e7; });
+      v.currentTime = 0;
+    }
+    meta = {w:v.videoWidth, h:v.videoHeight, dur:v.duration};
+    $("infoCard").classList.remove("hidden");
+    $("meta").innerHTML =
+      "📁 <b>"+f.name.replace(/</g,"&lt;")+"</b><br>"+
+      "အရွယ်အစား: <b>"+fmtMB(f.size)+"</b> • ကြာချိန်: <b>"+fmtDur(meta.dur)+"</b><br>"+
+      "ရုပ်ထွက်: <b>"+meta.w+"×"+meta.h+"</b>";
+    refreshEstimates();
+    refreshWarn();
+    $("go").disabled = false;
+    setStatus("အရွယ်အစား ရွေးပြီး “ချုံ့မယ်” နှိပ်ပါ");
+  };
+  v.onerror = ()=> setStatus("❌ ဒီ video ကို ဖုန်း browser က မဖွင့်နိုင်ဘူး။ တခြား video စမ်းပါ။");
+});
+
+function pickMime(){
+  const list = [
+    "video/mp4;codecs=avc1.640028,mp4a.40.2",
+    "video/mp4;codecs=avc1,mp4a.40.2",
+    "video/mp4",
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm"
+  ];
+  for(const m of list){ if(window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; }
+  return "";
+}
+
+$("go").addEventListener("click", async ()=>{
+  if(!srcFile || job) return;
+  const p = PRESETS[sel];
+  const dims = targetDims(p.cap);
+  const mime = pickMime();
+  if(!mime){ setStatus("❌ ဒီ browser က video ချုံ့တာ မရဘူး။ Chrome နဲ့ စမ်းပါ။"); return; }
+  const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
+
+  $("go").disabled = true;
+  $("cancel").classList.remove("hidden");
+  $("result").style.display = "none";
+  $("barwrap").style.display = "block";
+  $("bar").style.width = "0%";
+  $("preview").pause();
+
+  const v = document.createElement("video");
+  v.src = srcURL; v.playsInline = true; v.preload = "auto";
+  const canvas = document.createElement("canvas");
+  canvas.width = dims.w; canvas.height = dims.h;
+  const ctx2d = canvas.getContext("2d");
+
+  let audioCtx = null, stream = null, rec = null, wakeLock = null;
+  const chunks = [];
+  job = {cancelled:false};
+  const myJob = job;
+
+  try{
+    await new Promise((res,rej)=>{ v.onloadedmetadata=res; v.onerror=()=>rej(new Error("load")); });
+    stream = canvas.captureStream(30);
+    // audio: route element -> stream destination (no speaker output)
+    try{
+      audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      const srcNode = audioCtx.createMediaElementSource(v);
+      const dest = audioCtx.createMediaStreamDestination();
+      srcNode.connect(dest);
+      dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+      await audioCtx.resume();
+    }catch(e){ /* video-only fallback */ }
+
+    rec = new MediaRecorder(stream, {mimeType:mime, videoBitsPerSecond:p.vbps, audioBitsPerSecond:p.abps});
+    rec.ondataavailable = e=>{ if(e.data.size) chunks.push(e.data); };
+    const stopped = new Promise(r=> rec.onstop = r);
+
+    try{ wakeLock = await navigator.wakeLock.request("screen"); }catch(e){}
+
+    setStatus("ချုံ့နေတယ်… မျက်နှာပြင် မပိတ်ပါနဲ့ 🙏");
+    rec.start(1000);
+    await v.play();
+
+    const draw = ()=>{
+      if(myJob.cancelled) return;
+      ctx2d.drawImage(v, 0, 0, dims.w, dims.h);
+      const pct = meta.dur ? Math.min(100, v.currentTime/meta.dur*100) : 0;
+      $("bar").style.width = pct.toFixed(1)+"%";
+      setStatus("ချုံ့နေတယ်… "+Math.round(pct)+"% ("+fmtDur(v.currentTime)+" / "+fmtDur(meta.dur)+")");
+      if(!v.ended && !v.paused){
+        if(v.requestVideoFrameCallback) v.requestVideoFrameCallback(draw);
+        else requestAnimationFrame(draw);
+      }
+    };
+    draw();
+
+    await new Promise(res=>{
+      v.onended = res;
+      myJob.finish = res;
+    });
+
+    if(rec.state !== "inactive") rec.stop();
+    await stopped;
+
+    if(myJob.cancelled){
+      setStatus("ရပ်လိုက်ပြီ။");
+    }else{
+      const blob = new Blob(chunks, {type:mime.split(";")[0]});
+      const url = URL.createObjectURL(blob);
+      const base = srcFile.name.replace(/\.[^.]+$/,"");
+      const dl = $("dl");
+      dl.href = url;
+      dl.download = base + "-small." + ext;
+      const saved = srcFile.size ? Math.round((1-blob.size/srcFile.size)*100) : 0;
+      $("resultMeta").innerHTML =
+        "မူရင်း: <b>"+fmtMB(srcFile.size)+"</b> → ချုံ့ပြီး: <b>"+fmtMB(blob.size)+"</b>"+
+        (saved>0 ? " (<b>"+saved+"%</b> သေးသွားတယ်)" : " (မူရင်းထက် မသေးဘူး — “သေး” ရွေးပြီး ပြန်စမ်းပါ)")+
+        "<br>ရုပ်ထွက်: <b>"+dims.w+"×"+dims.h+"</b> • Format: <b>"+ext.toUpperCase()+"</b>";
+      $("result").style.display = "block";
+      setStatus("ပြီးပြီ ✅ Download နှိပ်ပြီး သိမ်းပါ");
+      const shareBtn = $("share");
+      const outFile = new File([blob], dl.download, {type:blob.type});
+      if(navigator.canShare && navigator.canShare({files:[outFile]})){
+        shareBtn.classList.remove("hidden");
+        shareBtn.onclick = ()=> navigator.share({files:[outFile]}).catch(()=>{});
+      }else{
+        shareBtn.classList.add("hidden");
+      }
+    }
+  }catch(err){
+    setStatus("❌ မရဘူး — "+(err && err.message ? err.message : err)+" ။ Chrome နဲ့ ပြန်စမ်းပါ။");
+  }finally{
+    try{ v.pause(); }catch(e){}
+    if(audioCtx) audioCtx.close().catch(()=>{});
+    if(wakeLock) wakeLock.release().catch(()=>{});
+    $("barwrap").style.display = "none";
+    $("cancel").classList.add("hidden");
+    $("go").disabled = false;
+    job = null;
+  }
+});
+
+$("cancel").addEventListener("click", ()=>{
+  if(job){ job.cancelled = true; if(job.finish) job.finish(); }
+});
+
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
